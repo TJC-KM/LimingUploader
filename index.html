@@ -129,6 +129,10 @@
   .trim-modal button:disabled { opacity: 0.5; cursor: default; }
   .trim-summary { font-size: 13px; color: #555; margin: 4px 0 8px; }
   .trim-progress { font-size: 13px; color: #185FA5; min-height: 18px; margin-bottom: 6px; }
+  .upload-dest { font-size: 13px; color: #555; margin-top: 10px; text-align: center; line-height: 1.5; }
+  .upload-dest b { color: #1a5fa8; }
+  .upload-dest.root { color: #b54708; background: #fff4e5; border-radius: 8px; padding: 6px 10px; }
+  .upload-dest.root b { color: #b54708; }
   .upload-line-tip { font-size: 12px; color: #876800; margin-top: 10px; text-align: center; }
   .upload-line-tip a { color: #378ADD; cursor: pointer; text-decoration: underline; }
 
@@ -440,6 +444,7 @@
           <span class="action-desc">檔案很多建議用<br>需有雲端權限</span>
         </button>
       </div>
+      <div class="upload-dest" id="upload-dest"><span id="upload-dest-label">上傳會放到：</span><b id="upload-dest-name"></b><span id="upload-dest-note"></span></div>
       <div class="upload-line-tip" id="upload-line-tip" style="display:none">📱 目前在 LINE 裡開啟，切回聊天室會中斷上傳。大量上傳建議<a onclick="openExternal(location.href)">改用瀏覽器開啟</a></div>
       <div class="upload-summary" id="upload-summary" style="display:none"></div>
       <div class="upload-list" id="upload-list"></div>
@@ -469,7 +474,7 @@
   <div class="version-footer" id="version-footer"></div>
 </div>
 
-<script src="upload.js?v=20261023"></script>
+<script src="upload.js?v=20261215"></script>
 <script src="mp3-trim.js?v=20260918"></script>
 <script>
   const WORKER_URL = 'https://liminguploader.c3012312.workers.dev';
@@ -505,17 +510,69 @@
   let viewMode = 'grid';
   let _lineUsers = [];
   let _currentImages = [];
+  // 目前類別最外層有幾本相簿（子資料夾）；還沒讀到是 null
+  let rootFolderCount = null;
 
   window.onload = async () => {
     await loadCategories();
-    const hash = location.hash.slice(1);
-    if (hash) {
-      const cat = CATEGORIES.find(c => c.name === decodeURIComponent(hash));
-      if (cat && cat.type !== 'link') selectCategory(cat.id, cat.name);
+    if (location.hash) {
+      await restoreFromHash();
     } else {
       history.replaceState({ view: 'home' }, '', location.pathname);
     }
   };
+
+  // 網址：類別是 #活動照片，相簿是 #活動照片/<資料夾ID>（多層就再接 /<資料夾ID>）
+  function pageHash() {
+    const ids = folderStack.map(f => f.id);
+    return '#' + [currentCategoryName].concat(ids).join('/');
+  }
+
+  // 重新整理、或從網址打開時，回到網址記的類別和相簿
+  async function restoreFromHash() {
+    const parts = decodeURIComponent(location.hash.slice(1)).split('/');
+    const cat = CATEGORIES.find(c => c.name === parts[0]);
+    if (!cat || cat.type === 'link') return;
+    const saved = history.state;
+    const ids = parts.slice(1).filter(id => /^[\w-]+$/.test(id));
+    selectCategory(cat.id, cat.name, true);
+    if (ids.length === 0) return;
+    const stack = await folderStackFor(cat.id, ids, saved);
+    if (stack.length === 0) return;
+    folderStack = stack;
+    currentFolderId = stack[stack.length - 1].id;
+    currentFolderName = stack[stack.length - 1].name;
+    history.replaceState({ view: 'folder', stack: [...folderStack], categoryId: currentCategoryId, categoryName: currentCategoryName }, '', pageHash());
+    document.getElementById('current-folder-badge').textContent = currentFolderName;
+    renderBreadcrumb();
+    loadFolders();
+    loadFiles(currentFolderId);
+    updateActionBar();
+  }
+
+  // 相簿名稱：重新整理時瀏覽器還記得就直接用；從網址打開的，一層一層查名稱，找不到（被移走、刪掉）就停在上一層
+  async function folderStackFor(categoryId, ids, saved) {
+    if (saved && saved.view === 'folder' && saved.categoryId === categoryId
+        && saved.stack.map(f => f.id).join('/') === ids.join('/')) {
+      return saved.stack;
+    }
+    const stack = [];
+    let parentId = categoryId;
+    for (const id of ids) {
+      let found = null;
+      try {
+        const res = await fetch(`${WORKER_URL}/folders?folderId=${parentId}`);
+        const data = await res.json();
+        found = (data.files || []).find(f => f.id === id);
+      } catch (e) {
+        found = null;
+      }
+      if (!found) break;
+      stack.push({ id: found.id, name: found.name });
+      parentId = found.id;
+    }
+    return stack;
+  }
 
   async function loadCategories() {
     const grid = document.getElementById('category-grid');
@@ -542,12 +599,14 @@
     });
   }
 
-  function selectCategory(id, name) {
+  // replace：打開網頁時用，取代目前這筆瀏覽紀錄，按「返回」才不會原地停一次
+  function selectCategory(id, name, replace) {
     currentCategoryId = id;
     currentCategoryName = name;
     currentFolderId = null;
     currentFolderName = '';
     folderStack = [];
+    rootFolderCount = null;
     const cat = CATEGORIES.find(c => c.id === id);
     sortAsc = (cat?.sort !== 'desc');
     updateSortBtn();
@@ -563,7 +622,11 @@
     loadFiles(id);
     document.getElementById('sheet-btn').style.display = cat?.linePublish ? '' : 'none';
     updateActionBar();
-    history.pushState({ view: 'category', id, name }, '', '#' + name);
+    if (replace) {
+      history.replaceState({ view: 'category', id, name }, '', '#' + name);
+    } else {
+      history.pushState({ view: 'category', id, name }, '', '#' + name);
+    }
   }
 
   function goHome() {
@@ -601,7 +664,7 @@
     if (index < 0) {
       history.pushState({ view: 'category', id: currentCategoryId, name: currentCategoryName }, '', '#' + currentCategoryName);
     } else {
-      history.pushState({ view: 'folder', stack: [...folderStack], categoryId: currentCategoryId, categoryName: currentCategoryName }, '', '#' + currentCategoryName);
+      history.pushState({ view: 'folder', stack: [...folderStack], categoryId: currentCategoryId, categoryName: currentCategoryName }, '', pageHash());
     }
   }
 
@@ -619,12 +682,29 @@
       }
     });
     bc.innerHTML = html;
+    updateUploadDest();
+  }
+
+  // 上傳區下面寫「上傳會放到哪裡」；在類別最外層、底下又有相簿時用橘色提醒
+  function updateUploadDest() {
+    const names = [currentCategoryName].concat(folderStack.map(f => f.name));
+    const atRoot = folderStack.length === 0;
+    const warn = atRoot && rootFolderCount > 0;
+    document.getElementById('upload-dest-name').textContent = names.join(' › ');
+    document.getElementById('upload-dest-note').textContent = warn ? ' 最外層，不在任何相簿裡' : '';
+    document.getElementById('upload-dest').classList.toggle('root', warn);
   }
 
   async function loadFolders() {
     const browseFolderId = folderStack.length > 0 ? folderStack[folderStack.length - 1].id : currentCategoryId;
     const res = await fetch(`${WORKER_URL}/folders?folderId=${browseFolderId}`);
     const data = await res.json();
+    const nowBrowsing = folderStack.length > 0 ? folderStack[folderStack.length - 1].id : currentCategoryId;
+    if (browseFolderId === currentCategoryId && nowBrowsing !== browseFolderId) {
+      rootFolderCount = (data.files || []).length;
+    }
+    // 讀的途中已經換到別的資料夾（例如打開網頁時回到相簿），舊的結果就不畫
+    if (nowBrowsing !== browseFolderId) return;
     const grid = document.getElementById('folder-grid');
     grid.innerHTML = '';
     const folders = (data.files || []).sort((a, b) =>
@@ -632,6 +712,10 @@
     );
     // 沒有子資料夾就整塊隱藏，現有資料只顯示檔案
     document.getElementById('folder-block').style.display = folders.length ? '' : 'none';
+    if (browseFolderId === currentCategoryId) {
+      rootFolderCount = folders.length;
+      updateUploadDest();
+    }
     folders.forEach(folder => {
       const card = document.createElement('div');
       card.className = 'folder-card' + (folder.id === currentFolderId ? ' active' : '');
@@ -657,7 +741,7 @@
     folderStack.push({ id, name });
     currentFolderId = id;
     currentFolderName = name;
-    history.pushState({ view: 'folder', stack: [...folderStack], categoryId: currentCategoryId, categoryName: currentCategoryName }, '', '#' + currentCategoryName);
+    history.pushState({ view: 'folder', stack: [...folderStack], categoryId: currentCategoryId, categoryName: currentCategoryName }, '', pageHash());
     document.getElementById('current-folder-badge').textContent = name;
     renderBreadcrumb();
     loadFolders();
@@ -768,6 +852,8 @@
     list.innerHTML = '<div class="empty-files">載入中...</div>';
     const res = await fetch(`${WORKER_URL}/files?folderId=${folderId}`);
     const data = await res.json();
+    // 讀的途中已經換到別的資料夾，舊的結果就不畫
+    if (folderId !== (currentFolderId || currentCategoryId)) return;
     list.className = viewMode === 'list' ? 'list-mode' : '';
     if (!data.files || data.files.length === 0) {
       list.innerHTML = '<div class="empty-files">這個資料夾還沒有檔案</div>';
@@ -829,6 +915,7 @@
   function updateActionBar() {
     const noUpload = CATEGORIES.find(c => c.id === currentCategoryId)?.noUpload;
     document.getElementById('upload-card').style.display = noUpload ? 'none' : '';
+    document.getElementById('upload-dest').style.display = noUpload ? 'none' : '';
     document.getElementById('upload-line-tip').style.display = !noUpload && LimingUploader.isLineBrowser() ? '' : 'none';
     // 新增的資料夾一律建在類別底下（見 confirmCreateFolder）
     document.getElementById('new-folder-desc').textContent = `建在「${currentCategoryName}」`;
@@ -857,12 +944,18 @@
       const here = currentFolderId || currentCategoryId;
       if (here && folderIds.includes(here)) loadFiles(here);
     },
-    // 按「繼續上傳」時切到那個資料夾，上傳清單才看得到
+    // 按「繼續上傳」時切到檔案真正要傳的地方，畫面和「上傳會放到」才對得上
     onResume: ({ folderId, folderName, categoryId }) => {
       const cat = CATEGORIES.find(c => c.id === (categoryId || folderId));
       if (!cat) return;
       if (currentCategoryId !== cat.id) selectCategory(cat.id, cat.name);
-      if (folderId !== cat.id && currentFolderId !== folderId) selectFolder(folderId, folderName.split(' › ').pop());
+      if (folderId === cat.id) {
+        // 要傳到類別最外層：從相簿退回最外層
+        if (currentFolderId) goToStackLevel(-1);
+      } else if (currentFolderId !== folderId) {
+        folderStack = [];
+        selectFolder(folderId, folderName.split(' › ').pop());
+      }
     },
   });
 
@@ -876,9 +969,15 @@
     const valid = files.filter(f => f.size <= MAX_FILE_SIZE);
     if (valid.length === 0) return;
 
+    // 類別底下分了相簿，卻要傳到最外層：多半是忘了點進相簿，先問一句
+    if (!currentFolderId && rootFolderCount > 0) {
+      const ok = confirm(`這次的檔案會放在「${currentCategoryName}」最外層，不會放進任何相簿。\n\n要放進相簿的話，請按「取消」，先點進那本相簿再上傳。\n\n確定要放在最外層嗎？`);
+      if (!ok) return;
+    }
+
     // 先鎖定目標資料夾，上傳途中切換資料夾也不會讓檔案跑錯位置
     const folderId = currentFolderId || currentCategoryId;
-    const folderName = currentFolderName ? `${currentCategoryName} › ${currentFolderName}` : currentCategoryName;
+    const folderName = currentFolderName ? `${currentCategoryName} › ${currentFolderName}` : `${currentCategoryName} 最外層`;
 
     // 改名彈窗必須逐一詢問，全部問完才開始上傳
     const showRename = !!CATEGORIES.find(c => c.id === currentCategoryId)?.linePublish;
@@ -950,6 +1049,7 @@
       document.getElementById('sheet-btn').style.display = 'none';
       updateDriveBtn();
     } else if (state.view === 'category') {
+      if (state.id !== currentCategoryId) rootFolderCount = null;
       currentCategoryId = state.id; currentCategoryName = state.name; currentFolderId = null; currentFolderName = ''; folderStack = [];
       const cat = CATEGORIES.find(c => c.id === state.id);
       sortAsc = (cat?.sort !== 'desc'); updateSortBtn();
@@ -961,6 +1061,7 @@
       document.getElementById('sheet-btn').style.display = cat?.linePublish ? '' : 'none';
       updateActionBar();
     } else if (state.view === 'folder') {
+      if (state.categoryId !== currentCategoryId) rootFolderCount = null;
       currentCategoryId = state.categoryId; currentCategoryName = state.categoryName;
       folderStack = state.stack;
       currentFolderId = state.stack[state.stack.length - 1].id;

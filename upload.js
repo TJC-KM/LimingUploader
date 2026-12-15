@@ -586,6 +586,12 @@ const LimingUploader = (() => {
     t.row.bar.style.width = (finished ? 100 : Math.max(2, pct)) + '%';
   }
 
+  // 要傳到類別最外層（不在任何相簿裡）的，資料夾名稱後面標「最外層」；舊版記下的名稱沒有標，這裡補上
+  function rootLabel(folderName, isRoot) {
+    if (!isRoot || folderName.includes('最外層')) return folderName;
+    return `${folderName} 最外層`;
+  }
+
   function appendLine(el, text, className) {
     const div = document.createElement('div');
     div.textContent = text;
@@ -623,7 +629,11 @@ const LimingUploader = (() => {
     }
     statusEl.className = 'upload-summary warn';
     appendLine(statusEl, `${counts.join('，')}，失敗 ${failed.length} 個：`);
-    failed.forEach(t => appendLine(statusEl, '・' + t.fileName));
+    // 重試會傳回原本的資料夾，不是現在畫面上的；傳到類別最外層的特別寫出來
+    failed.forEach(t => {
+      const isRoot = t.categoryId && t.folderId === t.categoryId;
+      appendLine(statusEl, '・' + t.fileName + (isRoot ? `（會傳到 ${rootLabel(t.folderName, true)}）` : ''));
+    });
     const btn = document.createElement('button');
     btn.className = 'upload-retry-btn';
     btn.textContent = '重試失敗項目';
@@ -640,15 +650,19 @@ const LimingUploader = (() => {
     const folders = new Map();
     const folderOf = (id, name) => folders.get(id) || folders.set(id, { folderName: name || '未命名資料夾', keys: new Set() }).get(id);
     Object.entries(pending).forEach(([id, f]) => Object.keys(f.files).forEach(k => folderOf(id, f.folderName).keys.add(k)));
-    stored.forEach(r => folderOf(r.folderId, r.folderName).keys.add(r.key));
+    stored.forEach(r => {
+      const f = folderOf(r.folderId, r.folderName);
+      f.keys.add(r.key);
+      if (r.categoryId && r.folderId === r.categoryId) f.root = true;
+    });
     noticeEl.textContent = '';
     if (!folders.size) { noticeEl.style.display = 'none'; return; }
 
     const total = [...folders.values()].reduce((n, f) => n + f.keys.size, 0);
     const manual = total - stored.length;   // 瀏覽器沒留存檔案、只能重選的
     noticeEl.className = 'upload-summary warn';
-    appendLine(noticeEl, '⚠️ 上次有檔案還沒傳完：');
-    folders.forEach(f => appendLine(noticeEl, `・📁 ${f.folderName}：${f.keys.size} 個檔案`));
+    appendLine(noticeEl, '⚠️ 上次有檔案還沒傳完，會傳到：');
+    folders.forEach(f => appendLine(noticeEl, `・📁 ${rootLabel(f.folderName, f.root)}：${f.keys.size} 個檔案`));
     if (stored.length) {
       appendLine(noticeEl, '按「繼續上傳」會從中斷的地方接著傳，不用重新選檔案。', 'upload-summary-tip');
       if (manual > 0) appendLine(noticeEl, `其中 ${manual} 個檔案瀏覽器沒有留存，要到該資料夾重新選擇同一批檔案才會繼續。`, 'upload-summary-tip');
