@@ -36,13 +36,15 @@
 
 ## 部署流程
 
-1. 開始改之前先 `git pull`（使用者有兩台電腦，另一台可能推過）
-2. 在 worktree 修改
+1. 開始改之前先 `git pull`（使用者有兩台電腦，另一台可能推過）；也到 `04.LimingProject` `git pull`，再執行 `node tools/churchrules.js`，教會共通規則才會是最新的
+2. 在 worktree 修改（放在 `.claude/worktrees/main-local`；`.claude/worktrees/`、`.claude/deploy/` 列在 `.git/info/exclude`，不進版控）
 3. `git add`（逐檔指定）→ `git commit`（commit 到 `main-local`）
 4. 到主專案 `git merge --ff-only main-local` → `git push origin main`，push 完用 GitHub API 對一次 remote HEAD
-5. `worker.js` 有改時，提醒使用者手動部署：在這台貼到 **https://dash.cloudflare.com/8e2eb47cb86e3cfb953c89dd148b6137/workers/services/view/liminguploader/production**，或在另一台用 `wrangler deploy`（細節見 MAINTENANCE.md「部署 Worker」）
+5. `worker.js` 有改時，push 完由 Claude 部署，不要請使用者手動部署（2026-12-16 使用者說不想手動更新）：在主專案根目錄執行 `wrangler deploy -c .claude/deploy/wrangler.jsonc --keep-vars`，部署完打開 `https://liminguploader.c3012312.workers.dev/categories`，看得到類別清單才算完成。這台電腦沒有設定檔就照 MAINTENANCE.md「部署 Worker」建一份；wrangler 沒登入就請使用者執行 `wrangler login`
 
-- 不要在這個 repo 跑 `wrangler deploy`：repo 裡的 `wrangler.jsonc`（name `tjclm-drive`）不是線上用的設定，會部署到別的 Worker
+- 🚨 一定要帶 `-c .claude/deploy/wrangler.jsonc`：專案根目錄的 `wrangler.jsonc`（name `tjclm-drive`）不是線上用的設定，不帶 `-c` 會部署到別的 Worker
+- 🚨 一定要加 `--keep-vars`：線上的一般變數不寫進設定檔，不加的話部署後會被刪掉
+- wrangler 不能用時才用 Dashboard：把 `worker.js` 貼到 **https://dash.cloudflare.com/8e2eb47cb86e3cfb953c89dd148b6137/workers/services/view/liminguploader/production**
 - `worker.js` 以 git 專案根目錄的版本為主，`C:\Users\c3012\Downloads\worker.js` 已廢棄，不要再編輯
 
 ## 改程式時要一起改的地方

@@ -5,7 +5,7 @@
 
 ## 接手的人先知道這三件事 [維護]
 
-1. **改程式不會自動上線**：網頁推上 GitHub 就生效，但後端 `worker.js` 跑在 Cloudflare Worker 上，改完要手動部署才會生效（見「部署」）。GitHub 上是新的，不代表線上也是新的
+1. **改程式不會自動上線**：網頁推上 GitHub 就生效，但後端 `worker.js` 跑在 Cloudflare Worker 上，改完要另外部署才會生效（Claude Code 版更時會自己部署，見「部署 Worker」）。GitHub 上是新的，不代表線上也是新的
 2. **類別是吃 Google 試算表的**：有單位要新增類別，改「上傳工具項目設定檔」就好，不用改程式（見「設定」）
 3. 教會共用帳號的交接注意事項，寫在說明書的「帳號與權限」頁，不寫在公開的 repo
 
@@ -14,7 +14,7 @@
 | 東西 | 在哪 | 怎麼更新 |
 |------|------|----------|
 | 網頁（首頁、圖庫頁、A4 圖片列印、教會活動） | GitHub `TJC-KM/LimingUploader`（公開），GitHub Pages | 推上 `main` 約 1 分鐘生效；首頁最下面的「最後發布時間」就是網頁重新發布的時間 |
-| 後端 | Cloudflare Worker `liminguploader`（Cloudflare 帳號由維護的人管理） | 手動部署，見下面 |
+| 後端 | Cloudflare Worker `liminguploader`（Cloudflare 帳號由維護的人管理） | 用 wrangler 部署（Claude Code 版更時自己做），見下面 |
 | 分享短連結 `share.liming-tjc.org` | 同一個 Worker 的自訂網域；`liming-tjc.org` 的 DNS 在 Cloudflare | Worker →「設定 → 網域和路由」 |
 | Google 權限 | Worker 用一個服務帳戶（drive-uploader）讀寫雲端硬碟和試算表 | 新的資料夾、試算表要給它編輯權，Worker 才讀寫得到 |
 | 聚會錄音資料夾 | 在教會 Google 帳號的「我的雲端硬碟」，**不在**共用雲端硬碟 | 服務帳戶是編輯者（2026-09-18 為了錄音剪輯加的） |
@@ -22,26 +22,47 @@
 
 ### 部署 Worker
 
-維護的人有兩台電腦，部署到的都是同一個 Worker `liminguploader`：
+2026-12-16 起改由 Claude Code 在版更時用 wrangler 部署，不用再手動貼程式碼。維護的人有兩台電腦，部署到的都是同一個 Worker `liminguploader`：
 
-| 電腦 | 部署方式 |
-|------|----------|
-| 平常改程式的這台 | 把專案根目錄的 `worker.js` 貼到 Cloudflare Dashboard → Workers → `liminguploader` → 編輯程式碼 → 部署 |
-| 另一台 | 在那台的專案資料夾執行 `wrangler deploy` |
+| 方式 | 怎麼做 |
+|------|--------|
+| wrangler（平常用） | 在專案根目錄執行 `wrangler deploy -c .claude/deploy/wrangler.jsonc --keep-vars` |
+| Dashboard（wrangler 不能用時） | 把專案根目錄的 `worker.js` 貼到 Cloudflare Dashboard → Workers → `liminguploader` → 編輯程式碼 → 部署 |
 
 > 🚨 開始改之前、部署之前都要先 `git pull`，用 `main` 最新的 `worker.js` 部署。後部署的版本會整個蓋掉先部署的，另一台還沒推上去的修改會不見。
 
-> 🚨 repo 裡的 `wrangler.jsonc`（name `tjclm-drive`）**不是**線上用的設定。不要在這個 repo 直接跑 `wrangler deploy`，否則會部署到另一個叫 `tjclm-drive` 的 Worker。
+> 🚨 repo 裡的 `wrangler.jsonc`（name `tjclm-drive`）**不是**線上用的設定。`wrangler deploy` 一定要帶 `-c .claude/deploy/wrangler.jsonc`，不帶就會部署到另一個叫 `tjclm-drive` 的 Worker。
 
-用 wrangler 部署時，設定檔要和線上一致：
+> 🚨 一定要加 `--keep-vars`：一般變數不寫進設定檔（金鑰、密碼不寫進任何檔案），不加的話**線上的一般變數部署後會被刪掉**，安排表轉檔就叫不到 Gemini。Secret 不會被部署動到。
 
-- name 是 `liminguploader`
-- `triggers.crons` 是 `0 0 20,25 * *`
-- `routes` 要有分享短連結的自訂網域：`[{ "pattern": "share.liming-tjc.org", "custom_domain": true }]`
-- 一般變數 `FOLDER_ID`、`GEMINI_API_KEY`、`UPLOAD_PASSWORD` 都要寫進去：**設定檔沒寫到的一般變數，部署後會被刪掉**
-- Secret 不會被部署動到
+部署用的設定檔 `.claude/deploy/wrangler.jsonc` 不進版控（列在 `.git/info/exclude`），每台電腦自己放一份，內容照線上的設定抄（2026-12-16）：
 
-🔧 需手動操作：部署後打開 `https://liminguploader.c3012312.workers.dev/categories`，看得到類別清單就是正常。
+```jsonc
+{
+  "name": "liminguploader",
+  "main": "../../worker.js",
+  "no_bundle": true,
+  "find_additional_modules": false,
+  "compatibility_date": "2024-01-01",
+  "workers_dev": true,
+  "preview_urls": true,
+  "triggers": { "crons": ["0 0 20,25 * *"] },
+  "routes": [{ "pattern": "share.liming-tjc.org", "custom_domain": true }]
+}
+```
+
+| 設定 | 為什麼 | 做錯會怎樣 |
+|------|--------|-----------|
+| `main` | 指到專案根目錄的 `worker.js`，路徑從設定檔所在的資料夾算 | 找不到檔案，部署失敗 |
+| `no_bundle`、`find_additional_modules: false` | 照原樣只傳 `worker.js`，跟貼到 Dashboard 一樣 | 沒關 `find_additional_modules`，專案裡的 html（連 worktree 裡的）會一起傳上去 |
+| `compatibility_date` | 跟線上一樣 | 改了日期，Worker 的行為可能跟著變 |
+| `workers_dev`、`preview_urls` | 跟線上一樣開著，下面檢查用的就是 workers.dev 網址 | 關掉的話 `liminguploader.c3012312.workers.dev` 打不開 |
+| `triggers.crons` | 每月轉檔，會蓋掉 Dashboard 上的設定 | 跟 `MONTHLY_CONVERT_CRON` 對不上，**不會轉檔，也不會報錯** |
+| `routes` | 分享短連結的自訂網域 | 少了或寫錯，分享短連結可能失效 |
+
+🔧 需手動操作：新電腦第一次要執行 `wrangler login`，在瀏覽器授權維護的人的 Cloudflare 帳號。
+
+部署後打開 `https://liminguploader.c3012312.workers.dev/categories`，看得到類別清單就是正常（Claude Code 部署完會自己看）。
 
 ## 設定 [維護]
 
@@ -52,8 +73,9 @@
 | `SERVICE_ACCOUNT_KEY` | Secret | 服務帳戶的金鑰，所有讀寫雲端硬碟、試算表都靠它 | 全部功能都失敗 |
 | `FOLDER_ID` | 一般變數 | 網頁沒指定資料夾時用的根資料夾 | 正常操作都有指定資料夾，影響不大 |
 | `GEMINI_API_KEY` | 一般變數 | 安排表轉檔時，程式解析不出來才請 Gemini 幫忙 | 程式解析得出來的月份照常；解析不出來的月份轉檔失敗 |
-| `UPLOAD_PASSWORD` | 一般變數 | 舊的上傳密碼，只剩 `/auth` 會比對；網頁 2026-08 起已經不用密碼 | 沒影響；用 wrangler 部署時照樣寫進去 |
+| `UPLOAD_PASSWORD` | 一般變數 | 舊的上傳密碼，只剩 `/auth` 會比對；網頁 2026-08 起已經不用密碼 | 沒影響；部署有加 `--keep-vars` 就會留著 |
 | `NOTION_TOKEN`、`NOTION_PARENT_PAGE_ID` | Secret、一般變數 | 已經沒在用（2026-11-17 拿掉錄音重點整理） | 沒影響，留著或刪掉都可以 |
+| `SCHEDULE_SOURCE_FOLDER_ID`、`SCHEDULE_OUTPUT_FOLDER_ID` | 一般變數 | 已經沒在用：程式讀的是 `worker.js` 開頭的同名常數（2026-12-16 查） | 沒影響，留著或刪掉都可以 |
 
 ### 類別設定試算表「上傳工具項目設定檔」
 
@@ -253,7 +275,7 @@
 | `mp3-trim.js` | MP3 去頭去尾（直接切 frame、不重新壓縮），首頁的「剪輯」用。**改了要更新 `index.html` 引用處的 `?v=`** |
 | `print.html` | A4 圖片列印，純前端，不上傳也不呼叫 Worker |
 | `planner.html` | 教會活動，經 Worker 的 `/plan` 讀寫試算表「黎明教會行事曆」 |
-| `worker.js` | Cloudflare Worker 後端，要手動部署 |
+| `worker.js` | Cloudflare Worker 後端，改了要另外部署（見「部署 Worker」） |
 | `docs/data-flow.py`、`docs/data-flow.svg` | 資料流程圖；改圖改 `.py` 再執行 `py -3 docs/data-flow.py`，不要手改 SVG |
 
 ### Worker 路由
