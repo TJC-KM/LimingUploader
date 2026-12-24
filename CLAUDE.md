@@ -41,8 +41,7 @@
 
 ## 改程式時要一起改的地方
 
-- 🚨 `/users`、`/schedule` 一定要經過 `checkLinePublisher()`：少了它，知道網址的人就能發訊息給官方帳號全部好友
-- `line.html` 的 `LIFF_ID`「-」前面那串，要和 `worker.js` 的 `LINE_LOGIN_CHANNEL_ID` 一樣
+- `/users`、`/schedule` 不用登入是使用者決定的（2026-12-24），不要自己加上登入
 - 改了 `upload.js`：更新 `index.html`、`gallery.html` 引用處的 `?v=` 版本號
 - 改了 `mp3-trim.js`：更新 `index.html` 引用處的 `?v=` 版本號
 - 每月轉檔的 Cron 字串必須和 `worker.js` 的 `MONTHLY_CONVERT_CRON` 一模一樣（`0 0 20,25 * *`），對不上不會轉檔、也不會報錯

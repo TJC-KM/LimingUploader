@@ -33,8 +33,8 @@
 <rect x="400" y="411" width="390" height="111" fill="#ffffff" stroke="#7c9cc4" stroke-width="1.6" rx="7"/>
 <rect x="400" y="411" width="390" height="30" fill="#7c9cc4" rx="7"/>
 <rect x="400" y="433" width="390" height="8" fill="#7c9cc4"/>
-<text x="414" y="431" font-size="14.5" font-weight="700" fill="#ffffff">排公告（要用 LINE 認人）</text>
-<text x="414" y="459" font-size="12.5" fill="#4a5164">對象、誰可以排 ← LINE 排程試算表的 Users</text>
+<text x="414" y="431" font-size="14.5" font-weight="700" fill="#ffffff">排公告（不用登入）</text>
+<text x="414" y="459" font-size="12.5" fill="#4a5164">發送對象 ← LINE 排程試算表的 Users</text>
 <text x="414" y="478" font-size="12.5" fill="#4a5164">寫一列到 Schedule：時間、對象、內容</text>
 <text x="414" y="497" font-size="12.5" fill="#4a5164">狀態「待發送」，由另一個系統依時間送出</text>
 <rect x="400" y="534" width="390" height="187" fill="#ffffff" stroke="#c9a15c" stroke-width="1.6" rx="7"/>
@@ -180,7 +180,7 @@
 <text x="1334" y="1064" font-size="12.5" fill="#4a5164">發送對象 ← LINE 排程試算表 Users</text>
 <text x="1334" y="1083" font-size="12.5" fill="#4a5164">圖片 ← Drive（LINE 發布有打勾的類別）</text>
 <text x="1334" y="1102" font-size="12.5" fill="#4a5164">送出 → 處理欄「排公告」</text>
-<text x="1334" y="1121" font-size="12.5" fill="#4a5164">讀者：負責公告的同工（名單上的人）</text>
+<text x="1334" y="1121" font-size="12.5" fill="#4a5164">讀者：負責公告的同工</text>
 <path d="M300 248 L400 248" fill="none" stroke="#7c9cc4" stroke-width="1.8" marker-end="url(#ab)"/>
 <text x="350" y="242" font-size="11.5" fill="#7c9cc4" font-weight="700" text-anchor="middle">照片、檔案</text>
 <path d="M300 570 L400 570" fill="none" stroke="#c9a15c" stroke-width="1.8" marker-end="url(#ao)"/>

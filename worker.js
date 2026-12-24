@@ -14,11 +14,6 @@ const SHEET_ID = '1xuSBVb1bonQldMgaOZfhu4T2knqt91AJjTzG-YqoBn4';
 // LINE 排程 Sheet ID
 const SCHEDULE_SHEET_ID = '1oNBqAG8F041o9ts-7pIsJCt9dLyIyWhhEX6bxUVOV9k';
 
-// 排公告頁（line.html）認人用的 LINE Login channel ID（LIFF ID「-」前面那串數字，不是機敏值）
-// 要和官方帳號「黎明教會」在同一個 provider，不然同一個人的 userId 會不一樣，名單對不到
-// 空白＝還沒設定：排公告和發送對象名單一律不開放
-const LINE_LOGIN_CHANNEL_ID = '';
-
 // 安排表來源資料夾（xlsx 原始檔，民國年命名）
 const SCHEDULE_SOURCE_FOLDER_ID = '1dCj76vGVwzOLnzUg2gPpbCne5HSxz7N1';
 
@@ -70,7 +65,7 @@ function corsHeaders() {
   return {
     'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, X-Password, X-File-Meta, X-Line-Token',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Password, X-File-Meta',
     'Access-Control-Max-Age': '86400', // 預檢請求快取 24 小時
   };
 }
@@ -133,15 +128,10 @@ export default {
         return await sharePage(token, shareMatch[1], url.origin);
       }
 
-      // 取得發送對象清單（要認人：只有名單上可以排公告的人）
+      // 取得發送對象清單（公開，從 Users 頁籤讀取）
       if (path === '/users' && method === 'GET') {
         const token = await getAccessToken(env);
-        const who = await checkLinePublisher(request, token);
-        if (who.error) return planJson({ error: who.error, code: who.code }, headers, who.status);
-        return planJson({
-          me: who.me.userName,
-          users: who.users.map(({ userId, userName }) => ({ userId, userName })),
-        }, headers);
+        return planJson({ users: await readLineUsers(token) }, headers);
       }
 
       // 年度活動規劃（公開，不用密碼）：讀取全部活動
@@ -179,7 +169,7 @@ export default {
       }
 
       // ========================================
-      // 新增、上傳、改名、刪除等寫入路由：不用密碼，網頁上有網址的人都能用（/schedule 例外，要認人）
+      // 新增、上傳、改名、刪除等寫入路由：不用密碼，網頁上有網址的人都能用
 
       // 取得 Google OAuth Token（下面的路由共用）
       const token = await getAccessToken(env);
@@ -280,11 +270,9 @@ export default {
         return await moveItem(token, id, fromParentId, trashFolderId, headers);
       }
 
-      // 新增 LINE 排程（要認人：只有名單上可以排公告的人）
+      // 新增 LINE 排程
       if (path === '/schedule' && method === 'POST') {
-        const who = await checkLinePublisher(request, token);
-        if (who.error) return planJson({ error: who.error, code: who.code }, headers, who.status);
-        return await addScheduleRow(token, await request.json(), who.users, headers);
+        return await addScheduleRow(token, await request.json(), headers);
       }
 
       // 安排表轉檔
@@ -621,13 +609,14 @@ async function getConfigValue(token, key) {
 }
 
 // ========================================
-// 排公告（line.html）：認人、發送對象、寫進排程試算表
+// 排公告（line.html）：發送對象、寫進排程試算表
+// 不用登入，有網址的人都能排（使用者決定不鎖）
 // ========================================
 
-// 讀 Users 頁籤：A userId｜B 名稱｜C 加入時間｜D 可排公告（TRUE 才能排）
+// 讀 Users 頁籤：A userId｜B 名稱｜C 加入時間
 async function readLineUsers(token) {
   const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${SCHEDULE_SHEET_ID}/values/Users!A:D`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${SCHEDULE_SHEET_ID}/values/Users!A:B`,
     { headers: { Authorization: `Bearer ${token}` } }
   );
   const data = await res.json();
@@ -637,38 +626,7 @@ async function readLineUsers(token) {
     .map(row => ({
       userId: String(row[0]).trim(),
       userName: String(row[1]).trim(),
-      canPublish: String(row[3] || '').trim().toUpperCase() === 'TRUE',
     }));
-}
-
-// 確認是誰：網頁帶來的 LINE 登入憑證（ID token）交給 LINE 驗證，再對名單
-// 不能相信網頁自己說的 userId，一定要用 LINE 驗證後回傳的 sub
-async function checkLinePublisher(request, token) {
-  if (!LINE_LOGIN_CHANNEL_ID) {
-    return { status: 503, code: 'notset', error: '排公告還沒設定完成，請聯絡管理同工' };
-  }
-  const idToken = request.headers.get('X-Line-Token');
-  if (!idToken) return { status: 401, code: 'login', error: '請先用 LINE 登入' };
-
-  const res = await fetch('https://api.line.me/oauth2/v2.1/verify', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ id_token: idToken, client_id: LINE_LOGIN_CHANNEL_ID }).toString(),
-  });
-  if (res.status >= 500) {
-    return { status: 502, code: 'line', error: 'LINE 暫時沒有回應，請稍後再試' };
-  }
-  const info = await res.json();
-  if (!res.ok || info.aud !== LINE_LOGIN_CHANNEL_ID || !info.sub) {
-    return { status: 401, code: 'login', error: 'LINE 登入過期了，請重新登入' };
-  }
-
-  const users = await readLineUsers(token);
-  const me = users.find(u => u.userId === info.sub);
-  if (!me || !me.canPublish) {
-    return { status: 403, code: 'denied', error: '你還沒有排公告的權限，請聯絡管理同工' };
-  }
-  return { me, users };
 }
 
 // 檢查排程內容，有問題回傳要給使用者看的話，沒問題回傳 null
@@ -690,6 +648,8 @@ function lineScheduleProblem(body, users) {
   } else if (body.type === 'image') {
     if (!isImage) return '請選擇圖片';
   } else if (body.type === 'flex') {
+    // 還開著舊版首頁的人會送 subBtn；不擋的話說明和按鈕會不見
+    if (body.subBtn) return '畫面更新了，請重新整理頁面再排一次';
     if (!isImage) return '請選擇封面圖片';
     if (!s(body.title)) return '請輸入卡片標題';
     if (s(body.title).length > 100) return '卡片標題太長了，最多 100 字';
@@ -706,7 +666,8 @@ function lineScheduleProblem(body, users) {
 // 新增一列 LINE 排程到排程 Sheet
 // 欄位：A發送時間 B對象ID C對象名稱 D訊息類型 E內容/圖片URL F標題 G描述+按鈕 H建立時間 I狀態
 // 使用者打的字前面加 '，照字存，不會變成公式或日期
-async function addScheduleRow(token, body, users, headers) {
+async function addScheduleRow(token, body, headers) {
+  const users = await readLineUsers(token);
   const problem = lineScheduleProblem(body, users);
   if (problem) return planJson({ error: problem, code: 'input' }, headers, 400);
 

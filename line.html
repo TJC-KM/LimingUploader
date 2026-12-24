@@ -8,11 +8,11 @@
 <title>排公告 — 黎明教會</title>
 <meta property="og:site_name" content="黎明寶庫">
 <meta property="og:title" content="排公告">
-<meta property="og:description" content="排定官方 LINE「黎明教會」要發的公告，有權限的同工才能用。">
+<meta property="og:description" content="排定官方 LINE「黎明教會」要發的公告，給負責公告的同工用。">
 <meta property="og:image" content="https://tjc-km.github.io/LimingUploader/logo_10th.png">
 <meta property="og:type" content="website">
 <style>
-/* 排公告：從 LINE 打開（LIFF），用 LINE 身分認人；送到 Worker 的 /schedule，寫進官方帳號的排程試算表 */
+/* 排公告：不用登入；送到 Worker 的 /schedule，寫進官方帳號的排程試算表 */
 :root {
   color-scheme: only light;
   --bg: #f4f6f3; --card: #fff; --fg: #22272b; --muted: #5c656b; --line: #cfd6d2;
@@ -25,9 +25,8 @@ button, input, textarea, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 main { max-width: 560px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
-h1 { font-size: 26px; margin: 4px 0; }
+h1 { font-size: 26px; margin: 4px 0 14px; }
 h2 { font-size: 20px; margin: 0 0 10px; }
-.hello { margin: 0 0 16px; color: var(--muted); }
 section.card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
 .choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
 .choice { min-height: 56px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-weight: 700; padding: 6px; }
@@ -63,7 +62,6 @@ dd img { width: 100%; border-radius: 10px; display: block; }
 
   <form id="form" novalidate hidden>
     <h1>排公告</h1>
-    <p class="hello" id="hello"></p>
 
     <section class="card">
       <h2>1. 發什麼</h2>
@@ -130,12 +128,8 @@ dd img { width: 100%; border-radius: 10px; display: block; }
   </div>
 </main>
 
-<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script>
   const WORKER_URL = 'https://liminguploader.c3012312.workers.dev';
-  // LINE 後台建好 LIFF 後填這裡；「-」前面那串要和 worker.js 的 LINE_LOGIN_CHANNEL_ID 一樣
-  const LIFF_ID = '';
-  const DRAFT_KEY = 'lineDraft';
   const PHOTO_PAGE = 12;
 
   const $ = id => document.getElementById(id);
@@ -164,85 +158,32 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     if (text) $(id).scrollIntoView({ block: 'center' });
   }
 
-  // ---------- 登入 ----------
-
-  // 登入後要回到同一頁、同一張圖；登入流程自己加的參數不要帶
-  function pageUrl() {
-    const u = new URL(location.origin + location.pathname);
-    ['folder', 'file'].forEach(k => { if (params.get(k)) u.searchParams.set(k, params.get(k)); });
-    return u.toString();
-  }
-
-  function loginAgain() {
-    saveDraft();
-    // LINE 裡面不能重新登入，關掉再打開就會換新的
-    if (liff.isInClient()) {
-      showMessage('請重新打開', '登入時間太久了。關掉這個畫面再打開一次，剛才打的字會留著。', '關掉', () => liff.closeWindow());
-      return;
-    }
-    if (liff.isLoggedIn()) liff.logout();
-    showMessage('請重新登入', '登入時間太久了，剛才打的字會留著。', '用 LINE 登入', () => liff.login({ redirectUri: pageUrl() }));
-  }
-
   async function api(path, options = {}) {
     let res;
     let data;
     try {
       res = await fetch(WORKER_URL + path, {
         ...options,
-        headers: { 'Content-Type': 'application/json', 'X-Line-Token': liff.getIDToken() || '' },
+        headers: { 'Content-Type': 'application/json' },
       });
       data = await res.json();
     } catch (e) {
       throw { text: '網路不通，請稍後再試' };
     }
-    if (!res.ok || data.error) throw { text: data.error || '出錯了，請稍後再試', code: data.code };
+    if (!res.ok || data.error) throw { text: data.error || '出錯了，請稍後再試' };
     return data;
   }
 
   async function start() {
-    if (!LIFF_ID) return showMessage('還沒開放', '排公告還沒設定完成，請聯絡管理同工。');
     try {
-      await liff.init({ liffId: LIFF_ID });
+      users = (await api('/users')).users;
     } catch (e) {
-      return showMessage('打不開', '連不到 LINE，請稍後再試。', '再試一次', () => location.reload());
-    }
-    if (!liff.isLoggedIn()) return liff.login({ redirectUri: pageUrl() });
-    try {
-      const data = await api('/users');
-      users = data.users;
-      $('hello').textContent = `${data.me}，平安`;
-    } catch (e) {
-      if (e.code === 'login') return loginAgain();
-      if (e.code === 'denied') return showMessage('你還不能排公告', '這一頁只有負責公告的同工能用。需要的話，請聯絡管理同工。');
       return showMessage('打不開', e.text, '再試一次', () => location.reload());
     }
     buildTimes();
-    loadDraft();
-    if (params.get('file') && !state.type) state.type = 'image';
+    if (params.get('file')) state.type = 'image';
     refresh();
     show('form');
-  }
-
-  // ---------- 草稿：登入過期時字不會不見，3 小時後不算 ----------
-
-  const FIELDS = ['text', 'title', 'desc', 'btn-label', 'btn-url', 'date', 'time'];
-
-  function saveDraft() {
-    if ($('form').hidden && $('confirm').hidden) return;
-    const draft = { at: Date.now(), type: state.type, target: state.target, person: state.person, photo: state.photo, fields: {} };
-    FIELDS.forEach(id => { draft.fields[id] = $(id).value; });
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (e) { /* 存不了就算了 */ }
-  }
-
-  function loadDraft() {
-    try {
-      const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
-      localStorage.removeItem(DRAFT_KEY);
-      if (!draft || Date.now() - draft.at > 3 * 60 * 60 * 1000) return;
-      Object.assign(state, { type: draft.type, target: draft.target, person: draft.person, photo: draft.photo });
-      FIELDS.forEach(id => { if (draft.fields[id]) $(id).value = draft.fields[id]; });
-    } catch (e) { /* 沒有草稿 */ }
   }
 
   // ---------- 表單 ----------
@@ -442,7 +383,6 @@ dd img { width: 100%; border-radius: 10px; display: block; }
       showMessage('排好了', `${val('date')} ${val('time')} 會發給${state.target === 'all' ? '全部人' : state.person.userName}。`,
         '再排一則', () => { location.href = location.pathname; });
     } catch (e) {
-      if (e.code === 'login') return loginAgain();
       showError('confirm-error', e.text);
     } finally {
       btn.disabled = false;
