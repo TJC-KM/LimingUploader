@@ -2,7 +2,7 @@
 
 這份只放給 AI 的規矩；教會共通規則寫過的不重抄。人要看的說明在兩份檔案，動工前先讀：
 
-- [README.md](README.md)：介紹、四個畫面的使用說明（黎明寶庫首頁、圖庫頁、A4 圖片列印、教會活動）、常見問題
+- [README.md](README.md)：介紹、五個畫面的使用說明（黎明寶庫首頁、圖庫頁、A4 圖片列印、排公告、教會活動）、常見問題
 - [MAINTENANCE.md](MAINTENANCE.md)：帳號與部署、設定（試算表欄位、Cloudflare 變數）、架構、排程、已知限制、設計原因、踩過的坑、程式說明。**改程式前先讀「程式說明」**
 
 ## 說明檔
@@ -15,7 +15,7 @@
 
 ### 可以
 
-- 修改 `index.html`、`gallery.html`、`print.html`、`planner.html` 的功能與樣式
+- 修改 `index.html`、`gallery.html`、`print.html`、`line.html`、`planner.html` 的功能與樣式
 - 修改 `worker.js` 新增 API 路由
 - 在既有架構下新增功能
 
@@ -41,6 +41,8 @@
 
 ## 改程式時要一起改的地方
 
+- 🚨 `/users`、`/schedule` 一定要經過 `checkLinePublisher()`：少了它，知道網址的人就能發訊息給官方帳號全部好友
+- `line.html` 的 `LIFF_ID`「-」前面那串，要和 `worker.js` 的 `LINE_LOGIN_CHANNEL_ID` 一樣
 - 改了 `upload.js`：更新 `index.html`、`gallery.html` 引用處的 `?v=` 版本號
 - 改了 `mp3-trim.js`：更新 `index.html` 引用處的 `?v=` 版本號
 - 每月轉檔的 Cron 字串必須和 `worker.js` 的 `MONTHLY_CONVERT_CRON` 一模一樣（`0 0 20,25 * *`），對不上不會轉檔、也不會報錯

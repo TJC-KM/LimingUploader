@@ -80,7 +80,7 @@ for k in B_ORDER:
 B_BOTTOM = y - GAP + 16
 
 add('<text x="30" y="40" font-size="20" font-weight="700" fill="#1a1d24">黎明寶庫 LimingUploader：資料流程</text>')
-add('<text x="30" y="63" font-size="13" fill="#5c6270">四個畫面：① 寶庫首頁　② 分享圖庫　③ LINE 分享卡片　④ 教會活動　｜　藍＝照片與檔案　綠＝教會活動　金＝安排表與 AI　灰＝設定、只讀</text>')
+add('<text x="30" y="63" font-size="13" fill="#5c6270">五個畫面：① 寶庫首頁　② 分享圖庫　③ LINE 分享卡片　④ 教會活動　⑤ 排公告　｜　藍＝照片與檔案　綠＝教會活動　金＝安排表與 AI　灰＝設定、只讀</text>')
 add('<text x="30" y="86" font-size="13" font-weight="700" fill="#4a5164">怎麼看：</text>')
 add('<text x="86" y="86" font-size="13" fill="#4a5164"><tspan font-weight="700">順著箭頭看</tspan>（左 → 右）：左邊的檔案、設定經過哪些處理，最後出現在哪個畫面</text>')
 add('<text x="86" y="106" font-size="13" fill="#4a5164"><tspan font-weight="700">逆著箭頭看</tspan>（右 → 左）：畫面上某一項是從哪裡來的，不對時要去哪裡改</text>')
@@ -100,9 +100,9 @@ B1 = box(IX, B_Y['b1'], IW, '寶庫：資料夾與檔案', [
     '　取代原檔：檔案 ID 不變，原版本永久保留',
     '不用密碼：有網址的人都能用這些功能',
 ], BLUE)
-B2 = box(IX, B_Y['b2'], IW, 'LINE 發布', [
-    '發送對象 ← LINE 排程試算表的 Users',
-    '寫一列到 Schedule：時間、對象、圖片或卡片',
+B2 = box(IX, B_Y['b2'], IW, '排公告（要用 LINE 認人）', [
+    '對象、誰可以排 ← LINE 排程試算表的 Users',
+    '寫一列到 Schedule：時間、對象、內容',
     '狀態「待發送」，由另一個系統依時間送出',
 ], BLUE)
 B4 = box(IX, B_Y['b4'], IW, '安排表轉檔', [
@@ -135,7 +135,7 @@ C1 = box(CX, B1.y, CW, 'Google Drive 各類別資料夾', [
     '✎ 可以直接在雲端硬碟整理',
 ], DARK, bold_first=True)
 C2 = box(CX, max(B2.y, C1.bottom + 14), CW, 'LINE 排程試算表（兩本）', [
-    '主帳號：Users 發送對象、Schedule 待發送',
+    '官方帳號：Users 對象、Schedule 待發送',
     '小幫手：安排表轉檔的通知',
     '實際發送由另一個系統（GAS）負責',
 ], GRAY)
@@ -189,7 +189,7 @@ D1 = box(DX, TOP, DW, '① 黎明寶庫首頁', [
     '資料夾、檔案、縮圖 ← Drive',
     '按鈕（不用密碼）：',
     '　新增資料夾、上傳、改名、刪除',
-    '　LINE 發布（類別有打勾才有）',
+    '　Line發布（類別有打勾才有）→ ⑤',
     '　錄音：剪輯',
     '　安排表檔：轉檔',
     '讀者：同工、弟兄姊妹',
@@ -214,6 +214,14 @@ D4 = box(DX, max(C6.y, D3.bottom + 24), DW, '④ 教會活動', [
     '紅字假日 ← 國定假日資料',
     '讀者：信徒；契長、各股負責人',
 ], GREEN)
+
+D5 = box(DX, D4.bottom + 24, DW, '⑤ 排公告', [
+    'line.html，從 LINE 打開或 ① 的按鈕',
+    '發送對象 ← LINE 排程試算表 Users',
+    '圖片 ← Drive（LINE 發布有打勾的類別）',
+    '送出 → 處理欄「排公告」',
+    '讀者：負責公告的同工（名單上的人）',
+], BLUE)
 
 # A → B
 hline(A1, B1, BLUE, '照片、檔案', y=A1.y + 36)
@@ -242,7 +250,7 @@ hline(C7, D4, GRAY, '假日')
 arrow([(DX + DW - 40, D3.y), (DX + DW - 40, D2.bottom)], BLUE, dashed=True, label='點開', lx=DX + DW - 46, ly=D3.y - 12, anchor='end')
 
 # 整張圖的高度：最低的方塊再往下留圖例的位置
-H = max(B_BOTTOM, A4.bottom, C7.bottom, D4.bottom) + 66
+H = max(B_BOTTOM, A4.bottom, C7.bottom, D5.bottom) + 66
 ly = H - 30
 add(f'<text x="30" y="{ly}" font-size="12" fill="#5c6270">實線＝系統自動流動　虛線＝人點連結　✎＝管理同工可以直接改的地方　畫面上的按鈕都是送到 Worker 處理　機敏值（試算表／資料夾 ID、金鑰）不在圖上，見 worker.js 開頭的常數與 Cloudflare 的變數</text>')
 add('</svg>')

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<link rel="icon" type="image/png" href="logo_10th.png">
+<title>排公告 — 黎明教會</title>
+<meta property="og:site_name" content="黎明寶庫">
+<meta property="og:title" content="排公告">
+<meta property="og:description" content="排定官方 LINE「黎明教會」要發的公告，有權限的同工才能用。">
+<meta property="og:image" content="https://tjc-km.github.io/LimingUploader/logo_10th.png">
+<meta property="og:type" content="website">
+<style>
+/* 排公告：從 LINE 打開（LIFF），用 LINE 身分認人；送到 Worker 的 /schedule，寫進官方帳號的排程試算表 */
+:root {
+  color-scheme: only light;
+  --bg: #f4f6f3; --card: #fff; --fg: #22272b; --muted: #5c656b; --line: #cfd6d2;
+  --accent: #2c5e4f; --accent-soft: #e3eee9; --danger: #b4342f; --danger-bg: #fbe6e1;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 18px; line-height: 1.55; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+main { max-width: 560px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+h1 { font-size: 26px; margin: 4px 0; }
+h2 { font-size: 20px; margin: 0 0 10px; }
+.hello { margin: 0 0 16px; color: var(--muted); }
+section.card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+.choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.choice { min-height: 56px; border: 2px solid var(--line); border-radius: 12px; background: #fff; font-weight: 700; padding: 6px; }
+.choice[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+label { display: block; font-weight: 700; margin: 14px 0 6px; }
+label small { font-weight: 400; color: var(--muted); font-size: 16px; }
+input, textarea, select { width: 100%; min-height: 52px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; background: #fff; }
+textarea { resize: vertical; min-height: 130px; }
+.when { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.photo { padding: 0; border: 3px solid transparent; border-radius: 10px; background: var(--bg); overflow: hidden; text-align: left; }
+.photo img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.photo span { display: block; padding: 4px 6px; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.photo[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.people { display: grid; gap: 6px; margin-top: 10px; }
+.people .choice { text-align: left; padding: 10px 14px; }
+.big { width: 100%; min-height: 60px; border: 0; border-radius: 14px; background: var(--accent); color: #fff; font-size: 20px; font-weight: 700; }
+.big:disabled { opacity: .55; }
+.plain { width: 100%; min-height: 56px; margin-top: 10px; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-weight: 700; }
+.error { background: var(--danger-bg); color: var(--danger); border-radius: 10px; padding: 12px 14px; font-weight: 700; margin: 0 0 12px; }
+.note { color: var(--muted); font-size: 16px; margin: 8px 0 0; }
+dl { margin: 0; }
+dt { color: var(--muted); font-size: 16px; }
+dd { margin: 0 0 14px; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
+dd img { width: 100%; border-radius: 10px; display: block; }
+.all { color: var(--danger); font-size: 22px; }
+#message { text-align: center; padding: 40px 16px; }
+</style>
+</head>
+<body>
+<main>
+  <section class="card" id="message" role="status"><h1 id="message-title">打開中…</h1><p id="message-text"></p><button class="big" id="message-btn" hidden></button></section>
+
+  <form id="form" novalidate hidden>
+    <h1>排公告</h1>
+    <p class="hello" id="hello"></p>
+
+    <section class="card">
+      <h2>1. 發什麼</h2>
+      <div class="choices" id="types">
+        <button type="button" class="choice" data-type="text">文字</button>
+        <button type="button" class="choice" data-type="image">圖片</button>
+        <button type="button" class="choice" data-type="flex">卡片</button>
+      </div>
+      <div id="text-part" hidden>
+        <label for="text">公告內容</label>
+        <textarea id="text" maxlength="5000"></textarea>
+      </div>
+      <div id="photo-part" hidden>
+        <label for="folder">圖片放在哪個資料夾</label>
+        <select id="folder"></select>
+        <div class="photos" id="photos"></div>
+        <button type="button" class="plain" id="more" hidden>看更多圖片</button>
+        <p class="note" id="photo-note"></p>
+      </div>
+      <div id="flex-part" hidden>
+        <label for="title">標題</label>
+        <input id="title" maxlength="100">
+        <label for="desc">說明 <small>可以不填</small></label>
+        <textarea id="desc" maxlength="500"></textarea>
+        <label for="btn-label">按鈕文字 <small>可以不填</small></label>
+        <input id="btn-label" maxlength="20" placeholder="例如：看詳細內容">
+        <label for="btn-url">按鈕要打開的網址 <small>有按鈕才填</small></label>
+        <input id="btn-url" inputmode="url" autocapitalize="off" placeholder="https://">
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. 發給誰</h2>
+      <div class="choices" id="targets">
+        <button type="button" class="choice" data-target="all">全部人</button>
+        <button type="button" class="choice" data-target="one">一個人</button>
+      </div>
+      <div id="one-part" hidden>
+        <label for="search">找名字</label>
+        <input id="search" autocomplete="off">
+        <div class="people" id="people"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. 什麼時候發</h2>
+      <div class="when">
+        <input type="date" id="date" aria-label="日期">
+        <select id="time" aria-label="時間"></select>
+      </div>
+      <p class="note">時間到了之後，最慢約半小時內發出。</p>
+    </section>
+
+    <p class="error" id="form-error" role="alert" hidden></p>
+    <button class="big" type="submit">下一步：看一次再送出</button>
+  </form>
+
+  <div id="confirm" hidden>
+    <h1>這樣對嗎？</h1>
+    <section class="card"><dl id="summary"></dl></section>
+    <p class="error" id="confirm-error" role="alert" hidden></p>
+    <button class="big" id="send">對，排進去</button>
+    <button class="plain" id="back">回去修改</button>
+  </div>
+</main>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+  const WORKER_URL = 'https://liminguploader.c3012312.workers.dev';
+  // LINE 後台建好 LIFF 後填這裡；「-」前面那串要和 worker.js 的 LINE_LOGIN_CHANNEL_ID 一樣
+  const LIFF_ID = '';
+  const DRAFT_KEY = 'lineDraft';
+  const PHOTO_PAGE = 12;
+
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const state = { type: '', target: '', person: null, photo: null, photos: [], shown: PHOTO_PAGE };
+  let users = [];
+  let foldersReady = false;
+
+  function show(id) {
+    ['message', 'form', 'confirm'].forEach(x => { $(x).hidden = x !== id; });
+    window.scrollTo(0, 0);
+  }
+
+  function showMessage(title, text = '', button = '', onClick = null) {
+    $('message-title').textContent = title;
+    $('message-text').textContent = text;
+    $('message-btn').hidden = !button;
+    $('message-btn').textContent = button;
+    $('message-btn').onclick = onClick;
+    show('message');
+  }
+
+  function showError(id, text) {
+    $(id).textContent = text;
+    $(id).hidden = !text;
+    if (text) $(id).scrollIntoView({ block: 'center' });
+  }
+
+  // ---------- 登入 ----------
+
+  // 登入後要回到同一頁、同一張圖；登入流程自己加的參數不要帶
+  function pageUrl() {
+    const u = new URL(location.origin + location.pathname);
+    ['folder', 'file'].forEach(k => { if (params.get(k)) u.searchParams.set(k, params.get(k)); });
+    return u.toString();
+  }
+
+  function loginAgain() {
+    saveDraft();
+    // LINE 裡面不能重新登入，關掉再打開就會換新的
+    if (liff.isInClient()) {
+      showMessage('請重新打開', '登入時間太久了。關掉這個畫面再打開一次，剛才打的字會留著。', '關掉', () => liff.closeWindow());
+      return;
+    }
+    if (liff.isLoggedIn()) liff.logout();
+    showMessage('請重新登入', '登入時間太久了，剛才打的字會留著。', '用 LINE 登入', () => liff.login({ redirectUri: pageUrl() }));
+  }
+
+  async function api(path, options = {}) {
+    let res;
+    let data;
+    try {
+      res = await fetch(WORKER_URL + path, {
+        ...options,
+        headers: { 'Content-Type': 'application/json', 'X-Line-Token': liff.getIDToken() || '' },
+      });
+      data = await res.json();
+    } catch (e) {
+      throw { text: '網路不通，請稍後再試' };
+    }
+    if (!res.ok || data.error) throw { text: data.error || '出錯了，請稍後再試', code: data.code };
+    return data;
+  }
+
+  async function start() {
+    if (!LIFF_ID) return showMessage('還沒開放', '排公告還沒設定完成，請聯絡管理同工。');
+    try {
+      await liff.init({ liffId: LIFF_ID });
+    } catch (e) {
+      return showMessage('打不開', '連不到 LINE，請稍後再試。', '再試一次', () => location.reload());
+    }
+    if (!liff.isLoggedIn()) return liff.login({ redirectUri: pageUrl() });
+    try {
+      const data = await api('/users');
+      users = data.users;
+      $('hello').textContent = `${data.me}，平安`;
+    } catch (e) {
+      if (e.code === 'login') return loginAgain();
+      if (e.code === 'denied') return showMessage('你還不能排公告', '這一頁只有負責公告的同工能用。需要的話，請聯絡管理同工。');
+      return showMessage('打不開', e.text, '再試一次', () => location.reload());
+    }
+    buildTimes();
+    loadDraft();
+    if (params.get('file') && !state.type) state.type = 'image';
+    refresh();
+    show('form');
+  }
+
+  // ---------- 草稿：登入過期時字不會不見，3 小時後不算 ----------
+
+  const FIELDS = ['text', 'title', 'desc', 'btn-label', 'btn-url', 'date', 'time'];
+
+  function saveDraft() {
+    if ($('form').hidden && $('confirm').hidden) return;
+    const draft = { at: Date.now(), type: state.type, target: state.target, person: state.person, photo: state.photo, fields: {} };
+    FIELDS.forEach(id => { draft.fields[id] = $(id).value; });
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (e) { /* 存不了就算了 */ }
+  }
+
+  function loadDraft() {
+    try {
+      const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
+      localStorage.removeItem(DRAFT_KEY);
+      if (!draft || Date.now() - draft.at > 3 * 60 * 60 * 1000) return;
+      Object.assign(state, { type: draft.type, target: draft.target, person: draft.person, photo: draft.photo });
+      FIELDS.forEach(id => { if (draft.fields[id]) $(id).value = draft.fields[id]; });
+    } catch (e) { /* 沒有草稿 */ }
+  }
+
+  // ---------- 表單 ----------
+
+  function dateText(d) {
+    const p = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function buildTimes() {
+    for (let h = 0; h < 24; h++) {
+      ['00', '30'].forEach(m => $('time').add(new Option(`${String(h).padStart(2, '0')}:${m}`)));
+    }
+    const tomorrow = new Date();
+    $('date').min = dateText(tomorrow);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    $('date').value = dateText(tomorrow);
+    $('time').value = '09:00';
+  }
+
+  function refresh() {
+    document.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === state.type));
+    document.querySelectorAll('[data-target]').forEach(b => b.setAttribute('aria-pressed', b.dataset.target === state.target));
+    $('text-part').hidden = state.type !== 'text';
+    $('photo-part').hidden = state.type !== 'image' && state.type !== 'flex';
+    $('flex-part').hidden = state.type !== 'flex';
+    $('one-part').hidden = state.target !== 'one';
+    if (!$('photo-part').hidden) loadFolders();
+    if (!$('one-part').hidden) drawPeople();
+  }
+
+  function drawPeople() {
+    const key = $('search').value.trim().toLowerCase();
+    const found = users.filter(u => u.userName.toLowerCase().includes(key));
+    const list = key ? found.slice(0, 20) : [];
+    if (state.person && !list.some(u => u.userId === state.person.userId)) list.unshift(state.person);
+    $('people').replaceChildren(...list.map(u => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choice';
+      b.textContent = u.userName;
+      b.setAttribute('aria-pressed', !!state.person && state.person.userId === u.userId);
+      b.onclick = () => { state.person = u; drawPeople(); };
+      return b;
+    }));
+    if (key && !found.length) {
+      const p = document.createElement('p');
+      p.className = 'note';
+      p.textContent = '找不到這個名字。要先加官方帳號好友、傳過訊息，才會在名單上。';
+      $('people').append(p);
+    }
+  }
+
+  // ---------- 圖片：「LINE 發布」有打勾的類別底下的資料夾 ----------
+
+  async function loadFolders() {
+    if (foldersReady) return;
+    foldersReady = true;
+    $('photo-note').textContent = '讀取圖片中…';
+    try {
+      const { categories } = await api('/categories');
+      const cats = categories.filter(c => c.linePublish && c.id);
+      const subs = await Promise.all(cats.map(c => api('/folders?folderId=' + encodeURIComponent(c.id))));
+      cats.forEach((c, i) => {
+        subs[i].files.forEach(f => $('folder').add(new Option(`${c.name}／${f.name}`, f.id)));
+        $('folder').add(new Option(`${c.name}（最外層）`, c.id));
+      });
+      const wanted = params.get('folder');
+      if (wanted) {
+        if (![...$('folder').options].some(o => o.value === wanted)) $('folder').add(new Option('剛才的資料夾', wanted), 0);
+        $('folder').value = wanted;
+      }
+      await loadPhotos();
+    } catch (e) {
+      foldersReady = false;
+      $('folder').replaceChildren();
+      $('photo-note').textContent = '圖片讀不到，請重新打開這一頁。';
+    }
+  }
+
+  async function loadPhotos() {
+    const folder = $('folder').value;
+    $('photos').replaceChildren();
+    $('more').hidden = true;
+    $('photo-note').textContent = '讀取圖片中…';
+    let files;
+    try {
+      files = (await api('/files?folderId=' + encodeURIComponent(folder))).files;
+    } catch (e) {
+      $('photo-note').textContent = '圖片讀不到，請再選一次資料夾。';
+      return;
+    }
+    if ($('folder').value !== folder) return; // 等的時候又換了資料夾
+    state.photos = files.filter(f => (f.mimeType || '').startsWith('image/'));
+    state.shown = PHOTO_PAGE;
+    const wanted = state.photos.find(f => f.id === params.get('file'));
+    if (wanted && !state.photo) {
+      state.photo = wanted;
+      state.photos = [wanted, ...state.photos.filter(f => f !== wanted)];
+    }
+    drawPhotos();
+  }
+
+  function drawPhotos() {
+    $('photos').replaceChildren(...state.photos.slice(0, state.shown).map(f => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'photo';
+      b.setAttribute('aria-pressed', !!state.photo && state.photo.id === f.id);
+      const img = document.createElement('img');
+      img.src = `https://drive.google.com/thumbnail?id=${f.id}&sz=w300`;
+      img.alt = '';
+      img.loading = 'lazy';
+      const name = document.createElement('span');
+      name.textContent = f.name;
+      b.append(img, name);
+      b.onclick = () => { state.photo = f; drawPhotos(); };
+      return b;
+    }));
+    $('more').hidden = state.photos.length <= state.shown;
+    $('photo-note').textContent = state.photos.length ? '' : '這個資料夾沒有圖片。';
+  }
+
+  // ---------- 檢查、確認、送出 ----------
+
+  const photoUrl = () => state.photo ? `https://lh3.googleusercontent.com/d/${state.photo.id}` : '';
+  const val = id => $(id).value.trim();
+
+  function formProblem() {
+    if (!state.type) return '請選「文字」「圖片」或「卡片」';
+    if (state.type === 'text' && !val('text')) return '請輸入公告內容';
+    if (state.type !== 'text' && !state.photo) return '請選一張圖片';
+    if (state.type === 'flex') {
+      if (!val('title')) return '請輸入標題';
+      if (!val('btn-label') !== !val('btn-url')) return '按鈕的文字和網址要一起填，或都不填';
+      if (val('btn-url') && !/^https?:\/\/\S+$/.test(val('btn-url'))) return '按鈕網址要從 http 開始';
+      if (/[|｜]/.test(val('desc') + val('btn-label') + val('btn-url'))) return '說明和按鈕不能用「｜」這個符號';
+    }
+    if (!state.target) return '請選「全部人」或「一個人」';
+    if (state.target === 'one' && !state.person) return '請選要發給誰';
+    if (!val('date') || !val('time')) return '請選日期和時間';
+    if (Date.parse(`${val('date')}T${val('time')}:00+08:00`) <= Date.now()) return '這個時間已經過了，請選之後的時間';
+    return '';
+  }
+
+  function addSummary(title, value, className = '') {
+    const dt = document.createElement('dt');
+    dt.textContent = title;
+    const dd = document.createElement('dd');
+    dd.className = className;
+    if (value instanceof Node) dd.append(value); else dd.textContent = value;
+    $('summary').append(dt, dd);
+  }
+
+  function showConfirm() {
+    $('summary').replaceChildren();
+    const all = state.target === 'all';
+    const [y, m, d] = val('date').split('-').map(Number);
+    addSummary('發給', all ? '全部人（所有官方帳號好友）' : state.person.userName, all ? 'all' : '');
+    addSummary('時間', `${y} 年 ${m} 月 ${d} 日（${'日一二三四五六'[new Date(y, m - 1, d).getDay()]}）${val('time')}`);
+    if (state.type === 'text') {
+      addSummary('內容', val('text'));
+    } else {
+      const img = document.createElement('img');
+      img.src = photoUrl();
+      img.alt = state.photo.name;
+      addSummary('圖片', img);
+      if (state.type === 'flex') {
+        addSummary('標題', val('title'));
+        if (val('desc')) addSummary('說明', val('desc'));
+        if (val('btn-label')) addSummary('按鈕', `${val('btn-label')}\n${val('btn-url')}`);
+      }
+    }
+    showError('confirm-error', '');
+    show('confirm');
+  }
+
+  async function send() {
+    const btn = $('send');
+    btn.disabled = true;
+    btn.textContent = '儲存中…';
+    showError('confirm-error', '');
+    try {
+      await api('/schedule', {
+        method: 'POST',
+        body: JSON.stringify({
+          time: `${val('date')} ${val('time')}`,
+          targetId: state.target === 'all' ? 'ALL' : state.person.userId,
+          type: state.type,
+          content: state.type === 'text' ? val('text') : photoUrl(),
+          title: val('title'),
+          desc: val('desc'),
+          btnLabel: val('btn-label'),
+          btnUrl: val('btn-url'),
+        }),
+      });
+      showMessage('排好了', `${val('date')} ${val('time')} 會發給${state.target === 'all' ? '全部人' : state.person.userName}。`,
+        '再排一則', () => { location.href = location.pathname; });
+    } catch (e) {
+      if (e.code === 'login') return loginAgain();
+      showError('confirm-error', e.text);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '對，排進去';
+    }
+  }
+
+  document.querySelectorAll('[data-type]').forEach(b => { b.onclick = () => { state.type = b.dataset.type; refresh(); }; });
+  document.querySelectorAll('[data-target]').forEach(b => { b.onclick = () => { state.target = b.dataset.target; refresh(); }; });
+  $('search').oninput = drawPeople;
+  $('folder').onchange = loadPhotos;
+  $('more').onclick = () => { state.shown += PHOTO_PAGE; drawPhotos(); };
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    const problem = formProblem();
+    showError('form-error', problem);
+    if (!problem) showConfirm();
+  };
+  $('back').onclick = () => show('form');
+  $('send').onclick = send;
+
+  start();
+</script>
+</body>
+</html>
