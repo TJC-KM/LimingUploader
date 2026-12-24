@@ -128,10 +128,10 @@
 
 ### 小幫手的 LINE 排程試算表「Line發送功能(小幫手)」
 
-每月自動轉檔的結果通知寫在這裡，由 LINE 小幫手的帳號發送。
+每月自動轉檔的結果通知、「排公告」頁選由小幫手發的訊息寫在這裡，由 LINE 小幫手的帳號發送。
 
 - **Users 頁籤**：A userId、B 顯示名稱（`convert_notify` 填的名字要跟這裡一字不差）
-- **Schedule 頁籤**（第一列是標題）：A 發送時間（`yyyy/MM/dd HH:mm`，寶庫填下一個半點）｜B 對象 userId｜C 類型（text／image／flex）｜D 內容或檔名｜E 標題（flex 用）｜F 副標、按鈕、網址｜G 狀態（寶庫寫 `pending`，發送後變 `sent`／`failed: …`）｜H 實際發送時間（發送程式填）｜I 對象名稱
+- **Schedule 頁籤**（第一列是標題）：A 發送時間（`yyyy/MM/dd HH:mm`，寶庫填下一個半點）｜B 對象 userId｜C 類型（text／image／flex）｜D 內容或檔名｜E 標題（flex 用）｜F 副標、按鈕、網址｜G 狀態（寶庫寫 `pending`，發送後變 `sent`／`failed: …`）｜H 建立時間｜I～K 聖工提醒用，寶庫不填。全部人在 B 欄寫 `all`（小寫）
 
 ### 安排表的資料夾和試算表
 
@@ -191,7 +191,7 @@
 
 ## 已知限制 [維護]
 
-- **排公告**：排好之後不能在畫面上改或取消，要到排程試算表處理。不用登入：知道網址的人就能排訊息給官方帳號全部好友，也讀得到好友名單
+- **排公告**：排好之後不能在畫面上改或取消，要到那個帳號的排程試算表處理（首頁的「總表」只打開官方帳號那張）。不用登入：知道網址的人就能排訊息給官方帳號或小幫手的全部好友，也讀得到兩邊的好友名單
 - **所有人都可以上傳與刪除**。密碼檢核原本只是判斷是不是事工人員，並不是真的要保護資料；但多了一兩個步驟，反而讓事工人員不願意用。所以刪除區更不能自動清空
 - **分享出去的連結不會過期、也收不回來**，而且不在試算表裡，沒有清單可以回頭清點。每分享一次，就多一個永久有效的上傳入口
 - 手機鎖屏會中斷上傳，續傳機制有可能失效
@@ -276,7 +276,7 @@
 | `upload.js` | 上傳引擎，`index.html` 與 `gallery.html` 共用：分段續傳、斷線自動繼續、略過已存在的檔案；續傳網址記在 localStorage、選好的檔案記在 IndexedDB，頁面關掉再打開可以按「繼續上傳」。**改了要更新兩個頁面引用處的 `?v=` 版本號** |
 | `mp3-trim.js` | MP3 去頭去尾（直接切 frame、不重新壓縮），首頁的「剪輯」用。**改了要更新 `index.html` 引用處的 `?v=`** |
 | `print.html` | A4 圖片列印，純前端，不上傳也不呼叫 Worker |
-| `line.html` | 排公告，經 Worker 的 `/users`、`/schedule` 寫進官方帳號的排程試算表 |
+| `line.html` | 排公告，經 Worker 的 `/users`、`/schedule` 寫進官方帳號或小幫手的排程試算表（畫面上選「由誰發」） |
 | `planner.html` | 教會活動，經 Worker 的 `/plan` 讀寫試算表「黎明教會行事曆」 |
 | `worker.js` | Cloudflare Worker 後端，改了要另外部署（見「部署 Worker」） |
 | `docs/data-flow.py`、`docs/data-flow.svg` | 資料流程圖；改圖改 `.py` 再執行 `py -3 docs/data-flow.py`，不要手改 SVG |
@@ -291,7 +291,7 @@
 | `GET /folders?folderId=` | 列出子資料夾 |
 | `GET /files?folderId=` | 列出資料夾裡的檔案 |
 | `GET /s/<資料夾 ID>` | 分享卡片頁：查相簿名稱和第一張照片（沒有照片用影片、再沒有用寶庫 logo），產生預覽資訊後轉到圖庫頁 |
-| `GET /users` | 讀 LINE 排程試算表的 Users（發送對象） |
+| `GET /users?from=` | 讀排程試算表的 Users（發送對象）；`from` 是 `official`（官方帳號，沒寫也是）或 `helper`（小幫手） |
 | `GET /plan`、`POST /plan`、`POST /plan/delete` | 教會活動讀取、新增或修改（有 `id` 是修改）、刪除（只填 L 欄） |
 | `POST /auth` | 比對 `UPLOAD_PASSWORD`；網頁沒在用，專案規定不刪既有路由所以保留 |
 | `POST /folders` | 新增資料夾 |
@@ -299,7 +299,7 @@
 | `POST /upload` | 100 MB 以下由 Worker 轉傳（備用） |
 | `PATCH /rename` | 改名 |
 | `PATCH /move` | 移到刪除區（類別專屬的，沒有就用全域的） |
-| `POST /schedule` | 檢查內容後寫一列到 LINE 排程試算表 |
+| `POST /schedule` | 檢查內容後寫一列到排程試算表；`from` 同 `/users`。兩張表的欄位順序、「全部人」（`ALL`／`all`）、狀態（`待發送`／`pending`）都不同，對照在 `worker.js` 的 `LINE_SENDERS`，寫錯不會報錯、只是不會發 |
 | `POST /convert` | 安排表轉檔（從檔名取年月） |
 | `GET /audio?fileId=` | 串流雲端上的 MP3（支援 Range），只接受 MP3 |
 | `POST /replace-url` | 建立「取代 MP3 內容」的續傳網址；取代前把原本的版本設成永久保留，只接受 MP3 |

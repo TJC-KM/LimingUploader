@@ -34,9 +34,9 @@
 <rect x="400" y="411" width="390" height="30" fill="#7c9cc4" rx="7"/>
 <rect x="400" y="433" width="390" height="8" fill="#7c9cc4"/>
 <text x="414" y="431" font-size="14.5" font-weight="700" fill="#ffffff">排公告（不用登入）</text>
-<text x="414" y="459" font-size="12.5" fill="#4a5164">發送對象 ← LINE 排程試算表的 Users</text>
-<text x="414" y="478" font-size="12.5" fill="#4a5164">寫一列到 Schedule：時間、對象、內容</text>
-<text x="414" y="497" font-size="12.5" fill="#4a5164">狀態「待發送」，由另一個系統依時間送出</text>
+<text x="414" y="459" font-size="12.5" fill="#4a5164">先選由誰發：官方帳號或小幫手，各一本試算表</text>
+<text x="414" y="478" font-size="12.5" fill="#4a5164">發送對象 ← 那一本的 Users</text>
+<text x="414" y="497" font-size="12.5" fill="#4a5164">寫一列到那一本的 Schedule，由那個帳號送出</text>
 <rect x="400" y="534" width="390" height="187" fill="#ffffff" stroke="#c9a15c" stroke-width="1.6" rx="7"/>
 <rect x="400" y="534" width="390" height="30" fill="#c9a15c" rx="7"/>
 <rect x="400" y="556" width="390" height="8" fill="#c9a15c"/>
@@ -77,7 +77,7 @@
 <rect x="905" y="433" width="300" height="8" fill="#8b93a6"/>
 <text x="919" y="431" font-size="14.5" font-weight="700" fill="#ffffff">LINE 排程試算表（兩本）</text>
 <text x="919" y="459" font-size="12.5" fill="#4a5164">官方帳號：Users 對象、Schedule 待發送</text>
-<text x="919" y="478" font-size="12.5" fill="#4a5164">小幫手：安排表轉檔的通知</text>
+<text x="919" y="478" font-size="12.5" fill="#4a5164">小幫手：同上，加上安排表轉檔的通知</text>
 <text x="919" y="497" font-size="12.5" fill="#4a5164">實際發送由另一個系統（GAS）負責</text>
 <rect x="905" y="536" width="300" height="111" fill="#ffffff" stroke="#c9a15c" stroke-width="1.6" rx="7"/>
 <rect x="905" y="536" width="300" height="30" fill="#c9a15c" rx="7"/>
@@ -177,7 +177,7 @@
 <rect x="1320" y="1019" width="290" height="8" fill="#7c9cc4"/>
 <text x="1334" y="1017" font-size="14.5" font-weight="700" fill="#ffffff">⑤ 排公告</text>
 <text x="1334" y="1045" font-size="12.5" fill="#4a5164">line.html，從 LINE 打開或 ① 的按鈕</text>
-<text x="1334" y="1064" font-size="12.5" fill="#4a5164">發送對象 ← LINE 排程試算表 Users</text>
+<text x="1334" y="1064" font-size="12.5" fill="#4a5164">先選由誰發：官方帳號或小幫手</text>
 <text x="1334" y="1083" font-size="12.5" fill="#4a5164">圖片 ← Drive（LINE 發布有打勾的類別）</text>
 <text x="1334" y="1102" font-size="12.5" fill="#4a5164">送出 → 處理欄「排公告」</text>
 <text x="1334" y="1121" font-size="12.5" fill="#4a5164">讀者：負責公告的同工</text>

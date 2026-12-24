@@ -101,9 +101,9 @@ B1 = box(IX, B_Y['b1'], IW, '寶庫：資料夾與檔案', [
     '不用密碼：有網址的人都能用這些功能',
 ], BLUE)
 B2 = box(IX, B_Y['b2'], IW, '排公告（不用登入）', [
-    '發送對象 ← LINE 排程試算表的 Users',
-    '寫一列到 Schedule：時間、對象、內容',
-    '狀態「待發送」，由另一個系統依時間送出',
+    '先選由誰發：官方帳號或小幫手，各一本試算表',
+    '發送對象 ← 那一本的 Users',
+    '寫一列到那一本的 Schedule，由那個帳號送出',
 ], BLUE)
 B4 = box(IX, B_Y['b4'], IW, '安排表轉檔', [
     '每月 20 號 08:00 轉「下個月」的安排表',
@@ -136,7 +136,7 @@ C1 = box(CX, B1.y, CW, 'Google Drive 各類別資料夾', [
 ], DARK, bold_first=True)
 C2 = box(CX, max(B2.y, C1.bottom + 14), CW, 'LINE 排程試算表（兩本）', [
     '官方帳號：Users 對象、Schedule 待發送',
-    '小幫手：安排表轉檔的通知',
+    '小幫手：同上，加上安排表轉檔的通知',
     '實際發送由另一個系統（GAS）負責',
 ], GRAY)
 C4 = box(CX, max(B4.y, C2.bottom + 14), CW, 'Gemini（Google AI，外部）', [
@@ -217,7 +217,7 @@ D4 = box(DX, max(C6.y, D3.bottom + 24), DW, '④ 教會活動', [
 
 D5 = box(DX, D4.bottom + 24, DW, '⑤ 排公告', [
     'line.html，從 LINE 打開或 ① 的按鈕',
-    '發送對象 ← LINE 排程試算表 Users',
+    '先選由誰發：官方帳號或小幫手',
     '圖片 ← Drive（LINE 發布有打勾的類別）',
     '送出 → 處理欄「排公告」',
     '讀者：負責公告的同工',

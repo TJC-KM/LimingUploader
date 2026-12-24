@@ -8,16 +8,18 @@
 <title>排公告 — 黎明教會</title>
 <meta property="og:site_name" content="黎明寶庫">
 <meta property="og:title" content="排公告">
-<meta property="og:description" content="排定官方 LINE「黎明教會」要發的公告，給負責公告的同工用。">
+<meta property="og:description" content="排定官方帳號或小幫手要發的訊息，給負責公告的同工用。">
 <meta property="og:image" content="https://tjc-km.github.io/LimingUploader/logo_10th.png">
 <meta property="og:type" content="website">
 <style>
-/* 排公告：不用登入；送到 Worker 的 /schedule，寫進官方帳號的排程試算表 */
+/* 排公告：不用登入；送到 Worker 的 /schedule，寫進「由誰發」那個帳號的排程試算表。
+   選了誰發，整頁換成那個帳號的顏色（body 的 data-from） */
 :root {
   color-scheme: only light;
   --bg: #f4f6f3; --card: #fff; --fg: #22272b; --muted: #5c656b; --line: #cfd6d2;
   --accent: #2c5e4f; --accent-soft: #e3eee9; --danger: #b4342f; --danger-bg: #fbe6e1;
 }
+body[data-from="helper"] { --bg: #fdf1e3; --accent: #a3480a; --accent-soft: #fde3c8; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 18px; line-height: 1.55; }
@@ -53,10 +55,20 @@ dt { color: var(--muted); font-size: 16px; }
 dd { margin: 0 0 14px; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; }
 dd img { width: 100%; border-radius: 10px; display: block; }
 .all { color: var(--danger); font-size: 22px; }
+#from-bar { position: sticky; top: 0; z-index: 5; background: var(--accent); color: #fff; font-size: 20px; font-weight: 700; text-align: center; padding: 12px 16px; }
+.sender { min-height: 92px; }
+.sender b { display: block; font-size: 20px; }
+.sender small { display: block; font-size: 15px; font-weight: 400; }
+.sender[data-from="official"] { border-color: #2c5e4f; color: #2c5e4f; }
+.sender[data-from="helper"] { border-color: #a3480a; color: #a3480a; }
+.sender[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.from-box { background: var(--accent); color: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; text-align: center; font-size: 18px; }
+.from-box b { display: block; font-size: 26px; }
 #message { text-align: center; padding: 40px 16px; }
 </style>
 </head>
 <body>
+<div id="from-bar" role="status" hidden></div>
 <main>
   <section class="card" id="message" role="status"><h1 id="message-title">打開中…</h1><p id="message-text"></p><button class="big" id="message-btn" hidden></button></section>
 
@@ -64,7 +76,17 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     <h1>排公告</h1>
 
     <section class="card">
-      <h2>1. 發什麼</h2>
+      <h2>1. 由誰發</h2>
+      <div class="choices" id="senders">
+        <button type="button" class="choice sender" data-from="official"><b>官方帳號</b><small>「黎明教會」</small></button>
+        <button type="button" class="choice sender" data-from="helper"><b>小幫手</b><small>LINE 小幫手</small></button>
+      </div>
+      <p class="note" id="from-note">兩個帳號的好友不一樣，請先選一個。</p>
+    </section>
+
+    <div id="rest" hidden>
+    <section class="card">
+      <h2>2. 發什麼</h2>
       <div class="choices" id="types">
         <button type="button" class="choice" data-type="text">文字</button>
         <button type="button" class="choice" data-type="image">圖片</button>
@@ -94,7 +116,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     </section>
 
     <section class="card">
-      <h2>2. 發給誰</h2>
+      <h2>3. 發給誰</h2>
       <div class="choices" id="targets">
         <button type="button" class="choice" data-target="all">全部人</button>
         <button type="button" class="choice" data-target="one">一個人</button>
@@ -107,7 +129,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     </section>
 
     <section class="card">
-      <h2>3. 什麼時候發</h2>
+      <h2>4. 什麼時候發</h2>
       <div class="when">
         <input type="date" id="date" aria-label="日期">
         <select id="time" aria-label="時間"></select>
@@ -117,10 +139,12 @@ dd img { width: 100%; border-radius: 10px; display: block; }
 
     <p class="error" id="form-error" role="alert" hidden></p>
     <button class="big" type="submit">下一步：看一次再送出</button>
+    </div>
   </form>
 
   <div id="confirm" hidden>
     <h1>這樣對嗎？</h1>
+    <div class="from-box">由誰發<b id="confirm-from"></b></div>
     <section class="card"><dl id="summary"></dl></section>
     <p class="error" id="confirm-error" role="alert" hidden></p>
     <button class="big" id="send">對，排進去</button>
@@ -131,11 +155,15 @@ dd img { width: 100%; border-radius: 10px; display: block; }
 <script>
   const WORKER_URL = 'https://liminguploader.c3012312.workers.dev';
   const PHOTO_PAGE = 12;
+  const SENDERS = {
+    official: { name: '官方帳號「黎明教會」', short: '官方帳號', friends: '所有官方帳號好友' },
+    helper: { name: '小幫手', short: '小幫手', friends: '所有小幫手好友' },
+  };
 
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const state = { type: '', target: '', person: null, photo: null, photos: [], shown: PHOTO_PAGE };
-  let users = [];
+  const state = { from: '', type: '', target: '', person: null, photo: null, photos: [], shown: PHOTO_PAGE };
+  const usersOf = {}; // 每個帳號的名單，選到才讀
   let foldersReady = false;
 
   function show(id) {
@@ -174,12 +202,21 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     return data;
   }
 
-  async function start() {
+  // 換帳號：兩邊的名單不同，選好的人要重選；內容和時間留著
+  async function chooseSender(from) {
+    if (from === state.from) return;
+    state.from = from;
+    state.person = null;
+    $('search').value = '';
+    refresh();
+    if (usersOf[from]) return;
     try {
-      users = (await api('/users')).users;
-    } catch (e) {
-      return showMessage('打不開', e.text, '再試一次', () => location.reload());
-    }
+      usersOf[from] = (await api('/users?from=' + from)).users;
+    } catch (e) { /* 留空：drawPeople 會說名單讀不到，發給全部人不受影響 */ }
+    if (state.from === from) refresh();
+  }
+
+  function start() {
     buildTimes();
     if (params.get('file')) state.type = 'image';
     refresh();
@@ -207,15 +244,31 @@ dd img { width: 100%; border-radius: 10px; display: block; }
   function refresh() {
     document.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === state.type));
     document.querySelectorAll('[data-target]').forEach(b => b.setAttribute('aria-pressed', b.dataset.target === state.target));
+    document.querySelectorAll('.sender').forEach(b => b.setAttribute('aria-pressed', b.dataset.from === state.from));
+    document.body.dataset.from = state.from;
+    $('rest').hidden = !state.from;
+    $('from-bar').hidden = !state.from;
+    if (state.from) {
+      $('from-bar').textContent = `由${SENDERS[state.from].name}發出`;
+      $('from-note').textContent = `會用${SENDERS[state.from].name}的名義傳給它的好友。`;
+    }
     $('text-part').hidden = state.type !== 'text';
     $('photo-part').hidden = state.type !== 'image' && state.type !== 'flex';
     $('flex-part').hidden = state.type !== 'flex';
     $('one-part').hidden = state.target !== 'one';
-    if (!$('photo-part').hidden) loadFolders();
+    if (state.from && !$('photo-part').hidden) loadFolders();
     if (!$('one-part').hidden) drawPeople();
   }
 
   function drawPeople() {
+    const users = usersOf[state.from];
+    if (!users) {
+      const p = document.createElement('p');
+      p.className = 'note';
+      p.textContent = '讀取名單中…一直沒出來的話，請重新打開這一頁。';
+      $('people').replaceChildren(p);
+      return;
+    }
     const key = $('search').value.trim().toLowerCase();
     const found = users.filter(u => u.userName.toLowerCase().includes(key));
     const list = key ? found.slice(0, 20) : [];
@@ -232,7 +285,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     if (key && !found.length) {
       const p = document.createElement('p');
       p.className = 'note';
-      p.textContent = '找不到這個名字。要先加官方帳號好友、傳過訊息，才會在名單上。';
+      p.textContent = `找不到這個名字。要先加${SENDERS[state.from].short}好友、傳過訊息，才會在名單上。`;
       $('people').append(p);
     }
   }
@@ -313,6 +366,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
   const val = id => $(id).value.trim();
 
   function formProblem() {
+    if (!state.from) return '請選由誰發';
     if (!state.type) return '請選「文字」「圖片」或「卡片」';
     if (state.type === 'text' && !val('text')) return '請輸入公告內容';
     if (state.type !== 'text' && !state.photo) return '請選一張圖片';
@@ -341,8 +395,11 @@ dd img { width: 100%; border-radius: 10px; display: block; }
   function showConfirm() {
     $('summary').replaceChildren();
     const all = state.target === 'all';
+    const sender = SENDERS[state.from];
+    $('confirm-from').textContent = sender.name;
+    $('send').textContent = `對，由${sender.short}發`;
     const [y, m, d] = val('date').split('-').map(Number);
-    addSummary('發給', all ? '全部人（所有官方帳號好友）' : state.person.userName, all ? 'all' : '');
+    addSummary('發給', all ? `全部人（${sender.friends}）` : state.person.userName, all ? 'all' : '');
     addSummary('時間', `${y} 年 ${m} 月 ${d} 日（${'日一二三四五六'[new Date(y, m - 1, d).getDay()]}）${val('time')}`);
     if (state.type === 'text') {
       addSummary('內容', val('text'));
@@ -370,6 +427,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
       await api('/schedule', {
         method: 'POST',
         body: JSON.stringify({
+          from: state.from,
           time: `${val('date')} ${val('time')}`,
           targetId: state.target === 'all' ? 'ALL' : state.person.userId,
           type: state.type,
@@ -380,18 +438,19 @@ dd img { width: 100%; border-radius: 10px; display: block; }
           btnUrl: val('btn-url'),
         }),
       });
-      showMessage('排好了', `${val('date')} ${val('time')} 會發給${state.target === 'all' ? '全部人' : state.person.userName}。`,
+      showMessage('排好了', `${val('date')} ${val('time')} 由${SENDERS[state.from].name}發給${state.target === 'all' ? '全部人' : state.person.userName}。`,
         '再排一則', () => { location.href = location.pathname; });
     } catch (e) {
       showError('confirm-error', e.text);
     } finally {
       btn.disabled = false;
-      btn.textContent = '對，排進去';
+      btn.textContent = `對，由${SENDERS[state.from].short}發`;
     }
   }
 
   document.querySelectorAll('[data-type]').forEach(b => { b.onclick = () => { state.type = b.dataset.type; refresh(); }; });
   document.querySelectorAll('[data-target]').forEach(b => { b.onclick = () => { state.target = b.dataset.target; refresh(); }; });
+  document.querySelectorAll('.sender').forEach(b => { b.onclick = () => chooseSender(b.dataset.from); });
   $('search').oninput = drawPeople;
   $('folder').onchange = loadPhotos;
   $('more').onclick = () => { state.shown += PHOTO_PAGE; drawPhotos(); };

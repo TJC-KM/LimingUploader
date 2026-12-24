@@ -131,7 +131,9 @@ export default {
       // 取得發送對象清單（公開，從 Users 頁籤讀取）
       if (path === '/users' && method === 'GET') {
         const token = await getAccessToken(env);
-        return planJson({ users: await readLineUsers(token) }, headers);
+        const sender = LINE_SENDERS[url.searchParams.get('from') || 'official'];
+        if (!sender) return planJson({ error: '請選擇由誰發', code: 'input' }, headers, 400);
+        return planJson({ users: await readLineUsers(token, sender) }, headers);
       }
 
       // 年度活動規劃（公開，不用密碼）：讀取全部活動
@@ -613,10 +615,27 @@ async function getConfigValue(token, key) {
 // 不用登入，有網址的人都能排（使用者決定不鎖）
 // ========================================
 
-// 讀 Users 頁籤：A userId｜B 名稱｜C 加入時間
-async function readLineUsers(token) {
+// 由誰發：兩個帳號各有自己的排程試算表，欄位順序、「全部人」和狀態的寫法都不同，寫錯就不會發
+// 官方帳號：A發送時間 B對象ID C對象名稱 D訊息類型 E內容/圖片URL F標題 G描述+按鈕 H建立時間 I狀態
+// 小幫手：　A發送時間 B對象ID C訊息類型 D內容/圖片URL E標題 F描述+按鈕 G狀態 H建立時間
+const LINE_SENDERS = {
+  __proto__: null, // 只認下面兩個名稱
+  official: {
+    sheetId: SCHEDULE_SHEET_ID,
+    range: 'Schedule!A:I',
+    row: r => [r.time, r.targetId || 'ALL', r.targetName || 'ALL', r.type, r.content, r.title, r.subBtn, r.createdAt, '待發送'],
+  },
+  helper: {
+    sheetId: SCHEDULE_HELPER_SHEET_ID,
+    range: 'Schedule!A:H',
+    row: r => [r.time, r.targetId || 'all', r.type, r.content, r.title, r.subBtn, 'pending', r.createdAt],
+  },
+};
+
+// 讀 Users 頁籤：A userId｜B 名稱（兩個帳號的前兩欄一樣）
+async function readLineUsers(token, sender) {
   const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${SCHEDULE_SHEET_ID}/values/Users!A:B`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${sender.sheetId}/values/Users!A:B`,
     { headers: { Authorization: `Bearer ${token}` } }
   );
   const data = await res.json();
@@ -663,31 +682,31 @@ function lineScheduleProblem(body, users) {
   return null;
 }
 
-// 新增一列 LINE 排程到排程 Sheet
-// 欄位：A發送時間 B對象ID C對象名稱 D訊息類型 E內容/圖片URL F標題 G描述+按鈕 H建立時間 I狀態
+// 新增一列 LINE 排程到「由誰發」那個帳號的排程 Sheet；沒寫 from 的（還開著舊畫面的人）當成官方帳號
 // 使用者打的字前面加 '，照字存，不會變成公式或日期
 async function addScheduleRow(token, body, headers) {
-  const users = await readLineUsers(token);
+  const sender = LINE_SENDERS[body.from || 'official'];
+  if (!sender) return planJson({ error: '請選擇由誰發', code: 'input' }, headers, 400);
+  const users = await readLineUsers(token, sender);
   const problem = lineScheduleProblem(body, users);
   if (problem) return planJson({ error: problem, code: 'input' }, headers, 400);
 
   const s = v => String(v || '').trim();
   const isFlex = body.type === 'flex';
   const target = users.find(u => u.userId === body.targetId);
-  const row = [
-    s(body.time),
-    body.targetId,
-    target ? "'" + target.userName : 'ALL',
-    body.type,
-    body.type === 'text' ? "'" + s(body.content) : s(body.content),
-    isFlex ? "'" + s(body.title) : '',
-    isFlex ? "'" + [body.desc, body.btnLabel, body.btnUrl].map(s).join('｜') : '',
-    taipeiNowText(),
-    '待發送',
-  ];
+  const row = sender.row({
+    time: s(body.time),
+    targetId: target ? target.userId : '', // 空的＝全部人
+    targetName: target ? "'" + target.userName : '',
+    type: body.type,
+    content: body.type === 'text' ? "'" + s(body.content) : s(body.content),
+    title: isFlex ? "'" + s(body.title) : '',
+    subBtn: isFlex ? "'" + [body.desc, body.btnLabel, body.btnUrl].map(s).join('｜') : '',
+    createdAt: taipeiNowText(),
+  });
 
   const res = await fetch(
-    `https://sheets.googleapis.com/v4/spreadsheets/${SCHEDULE_SHEET_ID}/values/Schedule!A:I:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
+    `https://sheets.googleapis.com/v4/spreadsheets/${sender.sheetId}/values/${sender.range}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS`,
     {
       method: 'POST',
       headers: {
