@@ -1,4 +1,4 @@
-# 產生黎明寶庫（LimingUploader）資料流程圖 docs/data-flow.svg
+# 產生黎明資料櫃（LimingUploader）資料流程圖 docs/data-flow.svg
 # 用法：python docs/data-flow.py　（改圖請改這支，不要手改 SVG；畫法見 ~/.claude/rules/diagram-dataflow.md）
 import os
 import sys
@@ -79,8 +79,8 @@ for k in B_ORDER:
     y += box_h(B_LINES[k]) + GAP
 B_BOTTOM = y - GAP + 16
 
-add('<text x="30" y="40" font-size="20" font-weight="700" fill="#1a1d24">黎明寶庫 LimingUploader：資料流程</text>')
-add('<text x="30" y="63" font-size="13" fill="#5c6270">五個畫面：① 寶庫首頁　② 分享圖庫　③ LINE 分享卡片　④ 教會活動　⑤ 排公告　｜　藍＝照片與檔案　綠＝教會活動　金＝安排表與 AI　灰＝設定、只讀</text>')
+add('<text x="30" y="40" font-size="20" font-weight="700" fill="#1a1d24">黎明資料櫃 LimingUploader：資料流程</text>')
+add('<text x="30" y="63" font-size="13" fill="#5c6270">五個畫面：① 資料櫃首頁　② 分享圖庫　③ LINE 分享卡片　④ 教會活動　⑤ 排公告　｜　藍＝照片與檔案　綠＝教會活動　金＝安排表與 AI　灰＝設定、只讀</text>')
 add('<text x="30" y="86" font-size="13" font-weight="700" fill="#4a5164">怎麼看：</text>')
 add('<text x="86" y="86" font-size="13" fill="#4a5164"><tspan font-weight="700">順著箭頭看</tspan>（左 → 右）：左邊的檔案、設定經過哪些處理，最後出現在哪個畫面</text>')
 add('<text x="86" y="106" font-size="13" fill="#4a5164"><tspan font-weight="700">逆著箭頭看</tspan>（右 → 左）：畫面上某一項是從哪裡來的，不對時要去哪裡改</text>')
@@ -91,7 +91,7 @@ for x, t in [(AX, '來源'), (BX, '處理'), (CX, '資料'), (DX, '畫面（讀�
 add(f'<rect x="{BX}" y="{B_TOP}" width="{BW}" height="{B_BOTTOM - B_TOP}" fill="#f1f3f7" stroke="#b9c2d4" rx="8"/>')
 add(f'<text x="{BX + 14}" y="{B_TOP + 22}" font-size="14.5" font-weight="700" fill="#1a1d24">Cloudflare Worker：liminguploader</text>')
 add(f'<text x="{BX + 14}" y="{B_TOP + 42}" font-size="12" fill="#5c6270">網頁呼叫（只接受 tjc-km.github.io）＋每月 20、25 號 08:00 排程</text>')
-B1 = box(IX, B_Y['b1'], IW, '寶庫：資料夾與檔案', [
+B1 = box(IX, B_Y['b1'], IW, '資料櫃：資料夾與檔案', [
     '新增資料夾、改名',
     '刪除＝搬到刪除區（類別專屬的，沒設用全域）',
     '上傳：給續傳網址，瀏覽器直接傳到 Drive',
@@ -108,7 +108,7 @@ B2 = box(IX, B_Y['b2'], IW, '排公告（不用登入）', [
 B4 = box(IX, B_Y['b4'], IW, '安排表轉檔', [
     '每月 20 號 08:00 轉「下個月」的安排表',
     '　25 號只補做還沒轉好的，不覆蓋',
-    '也可以在 ① 寶庫首頁按「轉檔」',
+    '也可以在 ① 資料櫃首頁按「轉檔」',
     'xlsx 匯成暫存試算表 → 程式解析',
     '　解析不出來才請 Gemini（convert_prompt）',
     '寫進「<年>年安排表」的月份頁籤',
@@ -163,7 +163,7 @@ C7 = box(CX, C6.bottom + 14, CW, '國定假日資料（外部）', [
 # A 欄：來源
 A1 = box(AX, B1.y, AW, '手機、電腦裡的檔案', [
     '照片、影片、文件',
-    '在 ① 寶庫首頁或 ② 圖庫選檔上傳',
+    '在 ① 資料櫃首頁或 ② 圖庫選檔上傳',
     '大檔直接傳到 Google（續傳）',
     '斷線、關掉頁面可以接著傳',
 ], BLUE)
@@ -183,7 +183,7 @@ A4 = box(AX, max(B5.y, A3.bottom + 18), AW, '類別設定試算表 ✎', [
 ], GRAY)
 
 # D 欄：畫面
-D1 = box(DX, TOP, DW, '① 黎明寶庫首頁', [
+D1 = box(DX, TOP, DW, '① 黎明資料櫃首頁', [
     'tjc-km.github.io/LimingUploader',
     '類別方塊 ← 類別設定 Sheet1',
     '資料夾、檔案、縮圖 ← Drive',
@@ -257,7 +257,7 @@ add('</svg>')
 
 head = [
     f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="{FONT}">',
-    '  <!-- 黎明寶庫（LimingUploader）的資料流程。由 docs/data-flow.py 產生，改圖請改腳本重新執行，不要手改這個檔。改動 Worker 路由、排程、試算表欄位、四個畫面的區塊時要同步更新。 -->',
+    '  <!-- 黎明資料櫃（LimingUploader）的資料流程。由 docs/data-flow.py 產生，改圖請改腳本重新執行，不要手改這個檔。改動 Worker 路由、排程、試算表欄位、四個畫面的區塊時要同步更新。 -->',
     '<defs>',
 ]
 for mid, c in [('ab', BLUE), ('ag', GREEN), ('ao', GOLD), ('ay', GRAY)]:

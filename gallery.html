@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>黎明寶庫</title>
-<meta property="og:site_name" content="黎明寶庫">
-<meta property="og:title" content="黎明寶庫">
+<title>黎明資料櫃</title>
+<meta property="og:site_name" content="黎明資料櫃">
+<meta property="og:title" content="黎明資料櫃">
 <meta property="og:description" content="黎明教會媒體資源庫">
 <meta property="og:image" content="https://tjc-km.github.io/LimingUploader/logo_10th.png">
 <meta property="og:type" content="website">
@@ -138,7 +138,7 @@
   <div class="gallery-header">
     <div class="header-left">
       <button class="btn-back" id="back-btn" style="display:none" onclick="goBack()">← 返回</button>
-      <div class="page-title">📁 <span class="folder-name-span" id="folder-name-display">黎明寶庫</span></div>
+      <div class="page-title">📁 <span class="folder-name-span" id="folder-name-display">黎明資料櫃</span></div>
     </div>
     <div class="header-actions">
       <div class="header-action">
@@ -191,7 +191,7 @@
 
   const params = new URLSearchParams(location.search);
   let currentFolderId = params.get('folderId');
-  const initName = params.get('name') || '黎明寶庫';
+  const initName = params.get('name') || '黎明資料櫃';
   let currentFolderName = initName;
 
   let _images = [];
@@ -315,7 +315,7 @@
   window.addEventListener('popstate', e => {
     const p = new URLSearchParams(location.search);
     const id = p.get('folderId');
-    const name = p.get('name') || '黎明寶庫';
+    const name = p.get('name') || '黎明資料櫃';
     if (id) {
       currentFolderId = id;
       setFolderName(name);
@@ -327,8 +327,8 @@
   function setFolderName(name) {
     currentFolderName = name;
     document.getElementById('folder-name-display').textContent = name;
-    document.title = name + ' — 黎明寶庫';
-    document.querySelector('meta[property="og:title"]').content = name + ' — 黎明寶庫';
+    document.title = name + ' — 黎明資料櫃';
+    document.querySelector('meta[property="og:title"]').content = name + ' — 黎明資料櫃';
   }
 
   // ── Lightbox ──────────────────────────────

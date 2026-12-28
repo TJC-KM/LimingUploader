@@ -31,7 +31,7 @@ const MONTHLY_CONVERT_CRON = '0 0 20,25 * *';
 const GALLERY_PAGE_URL = 'https://tjc-km.github.io/LimingUploader/gallery.html';
 
 // 分享短連結在 LINE 預覽卡片上，相簿名稱下面的那行說明（照片會陸續增加，所以不放張數）
-const SHARE_DESCRIPTION = '黎明寶庫・到如今耶和華都幫助我們。歡迎上傳聚會、團契的照片與檔案。';
+const SHARE_DESCRIPTION = '黎明資料櫃・到如今耶和華都幫助我們。歡迎上傳聚會、團契的照片與檔案。';
 
 // 年度活動規劃（planner.html）的試算表「黎明教會行事曆」，資料在「活動」分頁
 const PLANNER_SHEET_ID = '1k6PYM8xtnwSIxP20bTmI2hhEEVPlb2XI8M7IjzY26ws';
@@ -480,7 +480,7 @@ async function sharePage(token, folderId, shareOrigin) {
 
   if (!folderRes.ok || folder.mimeType !== 'application/vnd.google-apps.folder' || folder.trashed) {
     return html(404, `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>黎明寶庫</title></head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>黎明資料櫃</title></head>
 <body style="font-family:sans-serif;text-align:center;padding:48px 16px;font-size:20px;color:#444">
 <p>找不到這本相簿</p><p style="font-size:16px;color:#888">可能已經被移走或刪除</p></body></html>`);
   }
@@ -497,8 +497,8 @@ async function sharePage(token, folderId, shareOrigin) {
 
   return html(200, `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${title} — 黎明寶庫</title>
-<meta property="og:site_name" content="黎明寶庫">
+<title>${title} — 黎明資料櫃</title>
+<meta property="og:site_name" content="黎明資料櫃">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
 <meta property="og:image" content="${esc(image)}">
@@ -1164,8 +1164,8 @@ async function runMonthlyConvert(env) {
   } catch (e) {
     console.error(`[monthlyConvert] ${tabName} 失敗：${e.message}`);
     const hint = isRetryDay
-      ? '請把安排表 xlsx 放進來源資料夾後，到黎明寶庫按「轉檔」。'
-      : '25 號會再自動試一次；也可以放好 xlsx 後到黎明寶庫按「轉檔」。';
+      ? '請把安排表 xlsx 放進來源資料夾後，到黎明資料櫃按「轉檔」。'
+      : '25 號會再自動試一次；也可以放好 xlsx 後到黎明資料櫃按「轉檔」。';
     await notifyConvert(token, `⚠️ ${tabName} 安排表自動轉檔失敗\n${e.message}\n${hint}`);
   }
 }

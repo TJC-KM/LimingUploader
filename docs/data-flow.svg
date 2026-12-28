@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1640 1212" width="1640" height="1212" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif">
-  <!-- 黎明寶庫（LimingUploader）的資料流程。由 docs/data-flow.py 產生，改圖請改腳本重新執行，不要手改這個檔。改動 Worker 路由、排程、試算表欄位、四個畫面的區塊時要同步更新。 -->
+  <!-- 黎明資料櫃（LimingUploader）的資料流程。由 docs/data-flow.py 產生，改圖請改腳本重新執行，不要手改這個檔。改動 Worker 路由、排程、試算表欄位、四個畫面的區塊時要同步更新。 -->
 <defs>
 <marker id="ab" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L8 4.5 L0 9 z" fill="#7c9cc4"/></marker>
 <marker id="ag" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L8 4.5 L0 9 z" fill="#7fa87f"/></marker>
@@ -7,8 +7,8 @@
 <marker id="ay" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto"><path d="M0 0 L8 4.5 L0 9 z" fill="#8b93a6"/></marker>
 </defs>
 <rect x="0" y="0" width="1640" height="1212" fill="#fbfbfd" stroke="#d7dae0" rx="8"/>
-<text x="30" y="40" font-size="20" font-weight="700" fill="#1a1d24">黎明寶庫 LimingUploader：資料流程</text>
-<text x="30" y="63" font-size="13" fill="#5c6270">五個畫面：① 寶庫首頁　② 分享圖庫　③ LINE 分享卡片　④ 教會活動　⑤ 排公告　｜　藍＝照片與檔案　綠＝教會活動　金＝安排表與 AI　灰＝設定、只讀</text>
+<text x="30" y="40" font-size="20" font-weight="700" fill="#1a1d24">黎明資料櫃 LimingUploader：資料流程</text>
+<text x="30" y="63" font-size="13" fill="#5c6270">五個畫面：① 資料櫃首頁　② 分享圖庫　③ LINE 分享卡片　④ 教會活動　⑤ 排公告　｜　藍＝照片與檔案　綠＝教會活動　金＝安排表與 AI　灰＝設定、只讀</text>
 <text x="30" y="86" font-size="13" font-weight="700" fill="#4a5164">怎麼看：</text>
 <text x="86" y="86" font-size="13" fill="#4a5164"><tspan font-weight="700">順著箭頭看</tspan>（左 → 右）：左邊的檔案、設定經過哪些處理，最後出現在哪個畫面</text>
 <text x="86" y="106" font-size="13" fill="#4a5164"><tspan font-weight="700">逆著箭頭看</tspan>（右 → 左）：畫面上某一項是從哪裡來的，不對時要去哪裡改</text>
@@ -22,7 +22,7 @@
 <rect x="400" y="212" width="390" height="187" fill="#ffffff" stroke="#7c9cc4" stroke-width="1.6" rx="7"/>
 <rect x="400" y="212" width="390" height="30" fill="#7c9cc4" rx="7"/>
 <rect x="400" y="234" width="390" height="8" fill="#7c9cc4"/>
-<text x="414" y="232" font-size="14.5" font-weight="700" fill="#ffffff">寶庫：資料夾與檔案</text>
+<text x="414" y="232" font-size="14.5" font-weight="700" fill="#ffffff">資料櫃：資料夾與檔案</text>
 <text x="414" y="260" font-size="12.5" fill="#4a5164">新增資料夾、改名</text>
 <text x="414" y="279" font-size="12.5" fill="#4a5164">刪除＝搬到刪除區（類別專屬的，沒設用全域）</text>
 <text x="414" y="298" font-size="12.5" fill="#4a5164">上傳：給續傳網址，瀏覽器直接傳到 Drive</text>
@@ -43,7 +43,7 @@
 <text x="414" y="554" font-size="14.5" font-weight="700" fill="#ffffff">安排表轉檔</text>
 <text x="414" y="582" font-size="12.5" fill="#4a5164">每月 20 號 08:00 轉「下個月」的安排表</text>
 <text x="414" y="601" font-size="12.5" fill="#4a5164">　25 號只補做還沒轉好的，不覆蓋</text>
-<text x="414" y="620" font-size="12.5" fill="#4a5164">也可以在 ① 寶庫首頁按「轉檔」</text>
+<text x="414" y="620" font-size="12.5" fill="#4a5164">也可以在 ① 資料櫃首頁按「轉檔」</text>
 <text x="414" y="639" font-size="12.5" fill="#4a5164">xlsx 匯成暫存試算表 → 程式解析</text>
 <text x="414" y="658" font-size="12.5" fill="#4a5164">　解析不出來才請 Gemini（convert_prompt）</text>
 <text x="414" y="677" font-size="12.5" fill="#4a5164">寫進「&lt;年&gt;年安排表」的月份頁籤</text>
@@ -112,7 +112,7 @@
 <rect x="30" y="234" width="270" height="8" fill="#7c9cc4"/>
 <text x="44" y="232" font-size="14.5" font-weight="700" fill="#ffffff">手機、電腦裡的檔案</text>
 <text x="44" y="260" font-size="12.5" fill="#4a5164">照片、影片、文件</text>
-<text x="44" y="279" font-size="12.5" fill="#4a5164">在 ① 寶庫首頁或 ② 圖庫選檔上傳</text>
+<text x="44" y="279" font-size="12.5" fill="#4a5164">在 ① 資料櫃首頁或 ② 圖庫選檔上傳</text>
 <text x="44" y="298" font-size="12.5" fill="#4a5164">大檔直接傳到 Google（續傳）</text>
 <text x="44" y="317" font-size="12.5" fill="#4a5164">斷線、關掉頁面可以接著傳</text>
 <rect x="30" y="534" width="270" height="111" fill="#ffffff" stroke="#c9a15c" stroke-width="1.6" rx="7"/>
@@ -136,7 +136,7 @@
 <rect x="1320" y="162" width="290" height="225" fill="#ffffff" stroke="#7c9cc4" stroke-width="1.6" rx="7"/>
 <rect x="1320" y="162" width="290" height="30" fill="#7c9cc4" rx="7"/>
 <rect x="1320" y="184" width="290" height="8" fill="#7c9cc4"/>
-<text x="1334" y="182" font-size="14.5" font-weight="700" fill="#ffffff">① 黎明寶庫首頁</text>
+<text x="1334" y="182" font-size="14.5" font-weight="700" fill="#ffffff">① 黎明資料櫃首頁</text>
 <text x="1334" y="210" font-size="12.5" fill="#4a5164">tjc-km.github.io/LimingUploader</text>
 <text x="1334" y="229" font-size="12.5" fill="#4a5164">類別方塊 ← 類別設定 Sheet1</text>
 <text x="1334" y="248" font-size="12.5" fill="#4a5164">資料夾、檔案、縮圖 ← Drive</text>
