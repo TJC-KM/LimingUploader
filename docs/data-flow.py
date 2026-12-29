@@ -80,7 +80,7 @@ for k in B_ORDER:
 B_BOTTOM = y - GAP + 16
 
 add('<text x="30" y="40" font-size="20" font-weight="700" fill="#1a1d24">黎明資料櫃 LimingUploader：資料流程</text>')
-add('<text x="30" y="63" font-size="13" fill="#5c6270">五個畫面：① 資料櫃首頁　② 分享圖庫　③ LINE 分享卡片　④ 教會活動　⑤ 排公告　｜　藍＝照片與檔案　綠＝教會活動　金＝安排表與 AI　灰＝設定、只讀</text>')
+add('<text x="30" y="63" font-size="13" fill="#5c6270">五個畫面：① 資料櫃首頁　② 分享圖庫　③ LINE 分享卡片　④ 教會活動　⑤ 排Line公告　｜　藍＝照片與檔案　綠＝教會活動　金＝安排表與 AI　灰＝設定、只讀</text>')
 add('<text x="30" y="86" font-size="13" font-weight="700" fill="#4a5164">怎麼看：</text>')
 add('<text x="86" y="86" font-size="13" fill="#4a5164"><tspan font-weight="700">順著箭頭看</tspan>（左 → 右）：左邊的檔案、設定經過哪些處理，最後出現在哪個畫面</text>')
 add('<text x="86" y="106" font-size="13" fill="#4a5164"><tspan font-weight="700">逆著箭頭看</tspan>（右 → 左）：畫面上某一項是從哪裡來的，不對時要去哪裡改</text>')
@@ -100,7 +100,7 @@ B1 = box(IX, B_Y['b1'], IW, '資料櫃：資料夾與檔案', [
     '　取代原檔：檔案 ID 不變，原版本永久保留',
     '不用密碼：有網址的人都能用這些功能',
 ], BLUE)
-B2 = box(IX, B_Y['b2'], IW, '排公告（不用登入）', [
+B2 = box(IX, B_Y['b2'], IW, '排Line公告（不用登入）', [
     '先選由誰發：官方帳號或小幫手，各一本試算表',
     '發送對象 ← 那一本的 Users',
     '寫一列到那一本的 Schedule，由那個帳號送出',
@@ -215,12 +215,12 @@ D4 = box(DX, max(C6.y, D3.bottom + 24), DW, '④ 教會活動', [
     '讀者：信徒；契長、各股負責人',
 ], GREEN)
 
-D5 = box(DX, D4.bottom + 24, DW, '⑤ 排公告', [
+D5 = box(DX, D4.bottom + 24, DW, '⑤ 排Line公告', [
     'line.html，從 LINE 打開或 ① 的按鈕',
     '先選由誰發：官方帳號或小幫手',
     '圖片 ← Drive（LINE 發布有打勾的類別）',
     '　或從手機選 → 縮小後存進「活動海報」',
-    '送出 → 處理欄「排公告」',
+    '送出 → 處理欄「排Line公告」',
     '讀者：負責公告的同工',
 ], BLUE)
 

@@ -8,7 +8,7 @@
 </defs>
 <rect x="0" y="0" width="1640" height="1231" fill="#fbfbfd" stroke="#d7dae0" rx="8"/>
 <text x="30" y="40" font-size="20" font-weight="700" fill="#1a1d24">黎明資料櫃 LimingUploader：資料流程</text>
-<text x="30" y="63" font-size="13" fill="#5c6270">五個畫面：① 資料櫃首頁　② 分享圖庫　③ LINE 分享卡片　④ 教會活動　⑤ 排公告　｜　藍＝照片與檔案　綠＝教會活動　金＝安排表與 AI　灰＝設定、只讀</text>
+<text x="30" y="63" font-size="13" fill="#5c6270">五個畫面：① 資料櫃首頁　② 分享圖庫　③ LINE 分享卡片　④ 教會活動　⑤ 排Line公告　｜　藍＝照片與檔案　綠＝教會活動　金＝安排表與 AI　灰＝設定、只讀</text>
 <text x="30" y="86" font-size="13" font-weight="700" fill="#4a5164">怎麼看：</text>
 <text x="86" y="86" font-size="13" fill="#4a5164"><tspan font-weight="700">順著箭頭看</tspan>（左 → 右）：左邊的檔案、設定經過哪些處理，最後出現在哪個畫面</text>
 <text x="86" y="106" font-size="13" fill="#4a5164"><tspan font-weight="700">逆著箭頭看</tspan>（右 → 左）：畫面上某一項是從哪裡來的，不對時要去哪裡改</text>
@@ -33,7 +33,7 @@
 <rect x="400" y="411" width="390" height="111" fill="#ffffff" stroke="#7c9cc4" stroke-width="1.6" rx="7"/>
 <rect x="400" y="411" width="390" height="30" fill="#7c9cc4" rx="7"/>
 <rect x="400" y="433" width="390" height="8" fill="#7c9cc4"/>
-<text x="414" y="431" font-size="14.5" font-weight="700" fill="#ffffff">排公告（不用登入）</text>
+<text x="414" y="431" font-size="14.5" font-weight="700" fill="#ffffff">排Line公告（不用登入）</text>
 <text x="414" y="459" font-size="12.5" fill="#4a5164">先選由誰發：官方帳號或小幫手，各一本試算表</text>
 <text x="414" y="478" font-size="12.5" fill="#4a5164">發送對象 ← 那一本的 Users</text>
 <text x="414" y="497" font-size="12.5" fill="#4a5164">寫一列到那一本的 Schedule，由那個帳號送出</text>
@@ -175,12 +175,12 @@
 <rect x="1320" y="997" width="290" height="168" fill="#ffffff" stroke="#7c9cc4" stroke-width="1.6" rx="7"/>
 <rect x="1320" y="997" width="290" height="30" fill="#7c9cc4" rx="7"/>
 <rect x="1320" y="1019" width="290" height="8" fill="#7c9cc4"/>
-<text x="1334" y="1017" font-size="14.5" font-weight="700" fill="#ffffff">⑤ 排公告</text>
+<text x="1334" y="1017" font-size="14.5" font-weight="700" fill="#ffffff">⑤ 排Line公告</text>
 <text x="1334" y="1045" font-size="12.5" fill="#4a5164">line.html，從 LINE 打開或 ① 的按鈕</text>
 <text x="1334" y="1064" font-size="12.5" fill="#4a5164">先選由誰發：官方帳號或小幫手</text>
 <text x="1334" y="1083" font-size="12.5" fill="#4a5164">圖片 ← Drive（LINE 發布有打勾的類別）</text>
 <text x="1334" y="1102" font-size="12.5" fill="#4a5164">　或從手機選 → 縮小後存進「活動海報」</text>
-<text x="1334" y="1121" font-size="12.5" fill="#4a5164">送出 → 處理欄「排公告」</text>
+<text x="1334" y="1121" font-size="12.5" fill="#4a5164">送出 → 處理欄「排Line公告」</text>
 <text x="1334" y="1140" font-size="12.5" fill="#4a5164">讀者：負責公告的同工</text>
 <path d="M300 248 L400 248" fill="none" stroke="#7c9cc4" stroke-width="1.8" marker-end="url(#ab)"/>
 <text x="350" y="242" font-size="11.5" fill="#7c9cc4" font-weight="700" text-anchor="middle">照片、檔案</text>

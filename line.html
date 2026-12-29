@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <link rel="icon" type="image/png" href="logo_10th.png">
-<title>排公告 — 黎明教會</title>
+<title>排Line公告 — 黎明教會</title>
 <meta property="og:site_name" content="黎明資料櫃">
-<meta property="og:title" content="排公告">
+<meta property="og:title" content="排Line公告">
 <meta property="og:description" content="排定官方帳號或小幫手要發的訊息，給負責公告的同工用。">
 <meta property="og:image" content="https://tjc-km.github.io/LimingUploader/logo_10th.png">
 <meta property="og:type" content="website">
 <style>
-/* 排公告：不用登入；送到 Worker 的 /schedule，寫進「由誰發」那個帳號的排程試算表。
+/* 排Line公告：不用登入；送到 Worker 的 /schedule，寫進「由誰發」那個帳號的排程試算表。
    選了誰發，整頁換成那個帳號的顏色（body 的 data-from） */
 :root {
   color-scheme: only light;
@@ -79,7 +79,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
   <section class="card" id="message" role="status"><h1 id="message-title">打開中…</h1><p id="message-text"></p><button class="big" id="message-btn" hidden></button></section>
 
   <form id="form" novalidate hidden>
-    <h1>排公告</h1>
+    <h1>排Line公告</h1>
 
     <section class="card">
       <h2>1. 由誰發</h2>
@@ -433,8 +433,8 @@ dd img { width: 100%; border-radius: 10px; display: block; }
       const blob = await shrinkImage(file);
       await loadFolders();
       if (!state.uploadFolderId) throw { text: `找不到放圖片的「${UPLOAD_FOLDER}」資料夾，請重新打開這一頁，或從下面選圖片。` };
-      // 檔名一定要用「排公告」開頭：整合平台首頁和邀請卡會把這個資料夾裡「日期開頭」的圖當成活動海報
-      const name = `排公告 ${dateText(new Date())} ${file.name.replace(/\.[^.]*$/, '')}.jpg`;
+      // 檔名一定要用「排Line公告」開頭：整合平台首頁和邀請卡會把這個資料夾裡「日期開頭」的圖當成活動海報
+      const name = `排Line公告 ${dateText(new Date())} ${file.name.replace(/\.[^.]*$/, '')}.jpg`;
       const meta = { fileName: name, mimeType: 'image/jpeg', folderId: state.uploadFolderId };
       let data;
       try {
