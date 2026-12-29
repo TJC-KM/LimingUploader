@@ -44,6 +44,7 @@ textarea { resize: vertical; min-height: 130px; }
 .uploaded img { width: 100%; max-height: 340px; object-fit: contain; display: block; background: #fff; }
 .uploaded p { margin: 0; padding: 8px 12px; color: var(--accent); font-weight: 700; }
 #upload-error { margin: 10px 0 0; }
+.warn { color: var(--danger); font-weight: 700; margin: 10px 0 0; }
 .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .photo { padding: 0; border: 3px solid transparent; border-radius: 10px; background: var(--bg); overflow: hidden; text-align: left; }
 .photo img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
@@ -105,6 +106,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
       <div id="photo-part" hidden>
         <button type="button" class="pick" id="upload-btn">從手機選一張圖</button>
         <input type="file" id="upload-file" accept="image/*" aria-label="從手機選一張圖" hidden>
+        <p class="warn" id="upload-tip" hidden>安排表、活動海報建議回到 Line 執行，因為 Line 才有改檔名的邏輯。</p>
         <div class="uploaded" id="uploaded" role="status" hidden><img id="uploaded-img" alt=""><p>✓ 已經選好這張圖</p></div>
         <p class="error" id="upload-error" role="alert" hidden></p>
         <label for="folder">或選資料櫃裡的圖</label>
@@ -268,6 +270,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     $('text-part').hidden = state.type !== 'text';
     $('photo-part').hidden = state.type !== 'image' && state.type !== 'flex';
     $('flex-part').hidden = state.type !== 'flex';
+    drawTip();
     $('one-part').hidden = state.target !== 'one';
     if (state.from && !$('photo-part').hidden) loadFolders();
     if (!$('one-part').hidden) drawPeople();
@@ -387,6 +390,13 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     $('uploaded').hidden = !photo.preview;
     if (photo.preview) $('uploaded-img').src = photo.preview;
     $('upload-btn').textContent = photo.preview ? '換一張圖' : '從手機選一張圖';
+    drawTip();
+  }
+
+  // 從手機選的圖不會照規定取檔名，用官方帳號發安排表、海報時提醒回 LINE 傳給小幫手；
+  // 選資料櫃裡的圖不用提醒，檔名本來就改好了
+  function drawTip() {
+    $('upload-tip').hidden = state.from !== 'official' || !!(state.photo && !state.photo.preview);
   }
 
   // ---------- 從手機選圖：縮小後存進資料櫃 ----------
