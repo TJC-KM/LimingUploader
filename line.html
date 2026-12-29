@@ -165,7 +165,8 @@ dd img { width: 100%; border-radius: 10px; display: block; }
 <script>
   const WORKER_URL = 'https://liminguploader.c3012312.workers.dev';
   const PHOTO_PAGE = 12;
-  const UPLOAD_FOLDER = '活動海報';   // 從手機選的圖存到這個資料夾（「LINE 發布」有打勾的類別底下）
+  const PHOTO_CATEGORY = 'Line公告';  // 下拉選單只列這個類別和它的子資料夾
+  const UPLOAD_FOLDER = '其他';       // 從手機選的圖存到上面那個類別底下的這個資料夾
   const UPLOAD_MAX_BYTES = 1000000;  // LINE 的預覽圖上限是 1 MB
   const SENDERS = {
     official: { name: '官方帳號「黎明教會」', short: '官方帳號', friends: '所有官方帳號好友' },
@@ -302,7 +303,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     }
   }
 
-  // ---------- 圖片：「LINE 發布」有打勾的類別底下的資料夾 ----------
+  // ---------- 圖片：「Line公告」和它的子資料夾 ----------
 
   function loadFolders() {
     if (!foldersLoading) foldersLoading = readFolders();
@@ -313,15 +314,15 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     $('photo-note').textContent = '讀取圖片中…';
     try {
       const { categories } = await api('/categories');
-      const cats = categories.filter(c => c.linePublish && c.id);
-      const subs = await Promise.all(cats.map(c => api('/folders?folderId=' + encodeURIComponent(c.id))));
-      cats.forEach((c, i) => {
-        subs[i].files.forEach(f => {
-          $('folder').add(new Option(`${c.name}／${f.name}`, f.id));
-          if (f.name === UPLOAD_FOLDER && !state.uploadFolderId) state.uploadFolderId = f.id;
-        });
-        $('folder').add(new Option(`${c.name}（最外層）`, c.id));
+      const cat = categories.find(c => c.name === PHOTO_CATEGORY && c.id);
+      if (!cat) throw new Error('類別設定裡沒有「' + PHOTO_CATEGORY + '」');
+      const { files } = await api('/folders?folderId=' + encodeURIComponent(cat.id));
+      // 「其他」排在別的資料夾後面，一打開才不會先看到空的
+      files.sort((a, b) => (a.name === UPLOAD_FOLDER) - (b.name === UPLOAD_FOLDER)).forEach(f => {
+        $('folder').add(new Option(`${cat.name}／${f.name}`, f.id));
+        if (f.name === UPLOAD_FOLDER) state.uploadFolderId = f.id;
       });
+      $('folder').add(new Option(`${cat.name}（最外層）`, cat.id));
       const wanted = params.get('folder');
       if (wanted) {
         if (![...$('folder').options].some(o => o.value === wanted)) $('folder').add(new Option('剛才的資料夾', wanted), 0);
@@ -432,8 +433,8 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     try {
       const blob = await shrinkImage(file);
       await loadFolders();
-      if (!state.uploadFolderId) throw { text: `找不到放圖片的「${UPLOAD_FOLDER}」資料夾，請重新打開這一頁，或從下面選圖片。` };
-      // 檔名一定要用「排Line公告」開頭：整合平台首頁和邀請卡會把這個資料夾裡「日期開頭」的圖當成活動海報
+      if (!state.uploadFolderId) throw { text: `找不到放圖片的「${PHOTO_CATEGORY}／${UPLOAD_FOLDER}」資料夾，請重新打開這一頁，或從下面選圖片。` };
+      // 檔名用「排Line公告」開頭，不用日期開頭：萬一被搬進「活動海報」，整合平台首頁和邀請卡才不會當成海報
       const name = `排Line公告 ${dateText(new Date())} ${file.name.replace(/\.[^.]*$/, '')}.jpg`;
       const meta = { fileName: name, mimeType: 'image/jpeg', folderId: state.uploadFolderId };
       let data;

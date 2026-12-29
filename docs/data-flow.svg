@@ -178,8 +178,8 @@
 <text x="1334" y="1017" font-size="14.5" font-weight="700" fill="#ffffff">⑤ 排Line公告</text>
 <text x="1334" y="1045" font-size="12.5" fill="#4a5164">line.html，從 LINE 打開或 ① 的按鈕</text>
 <text x="1334" y="1064" font-size="12.5" fill="#4a5164">先選由誰發：官方帳號或小幫手</text>
-<text x="1334" y="1083" font-size="12.5" fill="#4a5164">圖片 ← Drive（LINE 發布有打勾的類別）</text>
-<text x="1334" y="1102" font-size="12.5" fill="#4a5164">　或從手機選 → 縮小後存進「活動海報」</text>
+<text x="1334" y="1083" font-size="12.5" fill="#4a5164">圖片 ← Drive「Line公告」和子資料夾</text>
+<text x="1334" y="1102" font-size="12.5" fill="#4a5164">　或從手機選 → 縮小後存進「其他」</text>
 <text x="1334" y="1121" font-size="12.5" fill="#4a5164">送出 → 處理欄「排Line公告」</text>
 <text x="1334" y="1140" font-size="12.5" fill="#4a5164">讀者：負責公告的同工</text>
 <path d="M300 248 L400 248" fill="none" stroke="#7c9cc4" stroke-width="1.8" marker-end="url(#ab)"/>
