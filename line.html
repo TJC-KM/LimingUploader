@@ -38,6 +38,12 @@ label small { font-weight: 400; color: var(--muted); font-size: 16px; }
 input, textarea, select { width: 100%; min-height: 52px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px; background: #fff; }
 textarea { resize: vertical; min-height: 130px; }
 .when { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+.pick { width: 100%; min-height: 60px; border: 2px solid var(--accent); border-radius: 14px; background: #fff; color: var(--accent); font-size: 20px; font-weight: 700; margin-top: 14px; }
+.pick:disabled { opacity: .55; }
+.uploaded { margin-top: 10px; border: 3px solid var(--accent); border-radius: 12px; background: var(--accent-soft); overflow: hidden; }
+.uploaded img { width: 100%; max-height: 340px; object-fit: contain; display: block; background: #fff; }
+.uploaded p { margin: 0; padding: 8px 12px; color: var(--accent); font-weight: 700; }
+#upload-error { margin: 10px 0 0; }
 .photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .photo { padding: 0; border: 3px solid transparent; border-radius: 10px; background: var(--bg); overflow: hidden; text-align: left; }
 .photo img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
@@ -97,7 +103,11 @@ dd img { width: 100%; border-radius: 10px; display: block; }
         <textarea id="text" maxlength="5000"></textarea>
       </div>
       <div id="photo-part" hidden>
-        <label for="folder">圖片放在哪個資料夾</label>
+        <button type="button" class="pick" id="upload-btn">從手機選一張圖</button>
+        <input type="file" id="upload-file" accept="image/*" aria-label="從手機選一張圖" hidden>
+        <div class="uploaded" id="uploaded" role="status" hidden><img id="uploaded-img" alt=""><p>✓ 已經選好這張圖</p></div>
+        <p class="error" id="upload-error" role="alert" hidden></p>
+        <label for="folder">或選資料櫃裡的圖</label>
         <select id="folder"></select>
         <div class="photos" id="photos"></div>
         <button type="button" class="plain" id="more" hidden>看更多圖片</button>
@@ -155,6 +165,8 @@ dd img { width: 100%; border-radius: 10px; display: block; }
 <script>
   const WORKER_URL = 'https://liminguploader.c3012312.workers.dev';
   const PHOTO_PAGE = 12;
+  const UPLOAD_FOLDER = '活動海報';   // 從手機選的圖存到這個資料夾（「LINE 發布」有打勾的類別底下）
+  const UPLOAD_MAX_BYTES = 1000000;  // LINE 的預覽圖上限是 1 MB
   const SENDERS = {
     official: { name: '官方帳號「黎明教會」', short: '官方帳號', friends: '所有官方帳號好友' },
     helper: { name: '小幫手', short: '小幫手', friends: '所有小幫手好友' },
@@ -162,9 +174,9 @@ dd img { width: 100%; border-radius: 10px; display: block; }
 
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search);
-  const state = { from: '', type: '', target: '', person: null, photo: null, photos: [], shown: PHOTO_PAGE };
+  const state = { from: '', type: '', target: '', person: null, photo: null, photos: [], shown: PHOTO_PAGE, uploadFolderId: '', uploading: false };
   const usersOf = {}; // 每個帳號的名單，選到才讀
-  let foldersReady = false;
+  let foldersLoading = null; // 讀資料夾清單的工作；讀不到會清掉，下次再讀
 
   function show(id) {
     ['message', 'form', 'confirm'].forEach(x => { $(x).hidden = x !== id; });
@@ -292,16 +304,22 @@ dd img { width: 100%; border-radius: 10px; display: block; }
 
   // ---------- 圖片：「LINE 發布」有打勾的類別底下的資料夾 ----------
 
-  async function loadFolders() {
-    if (foldersReady) return;
-    foldersReady = true;
+  function loadFolders() {
+    if (!foldersLoading) foldersLoading = readFolders();
+    return foldersLoading;
+  }
+
+  async function readFolders() {
     $('photo-note').textContent = '讀取圖片中…';
     try {
       const { categories } = await api('/categories');
       const cats = categories.filter(c => c.linePublish && c.id);
       const subs = await Promise.all(cats.map(c => api('/folders?folderId=' + encodeURIComponent(c.id))));
       cats.forEach((c, i) => {
-        subs[i].files.forEach(f => $('folder').add(new Option(`${c.name}／${f.name}`, f.id)));
+        subs[i].files.forEach(f => {
+          $('folder').add(new Option(`${c.name}／${f.name}`, f.id));
+          if (f.name === UPLOAD_FOLDER && !state.uploadFolderId) state.uploadFolderId = f.id;
+        });
         $('folder').add(new Option(`${c.name}（最外層）`, c.id));
       });
       const wanted = params.get('folder');
@@ -311,7 +329,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
       }
       await loadPhotos();
     } catch (e) {
-      foldersReady = false;
+      foldersLoading = null;
       $('folder').replaceChildren();
       $('photo-note').textContent = '圖片讀不到，請重新打開這一頁。';
     }
@@ -334,7 +352,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     state.shown = PHOTO_PAGE;
     const wanted = state.photos.find(f => f.id === params.get('file'));
     if (wanted && !state.photo) {
-      state.photo = wanted;
+      choosePhoto(wanted);
       state.photos = [wanted, ...state.photos.filter(f => f !== wanted)];
     }
     drawPhotos();
@@ -353,11 +371,92 @@ dd img { width: 100%; border-radius: 10px; display: block; }
       const name = document.createElement('span');
       name.textContent = f.name;
       b.append(img, name);
-      b.onclick = () => { state.photo = f; drawPhotos(); };
+      b.onclick = () => { choosePhoto(f); drawPhotos(); };
       return b;
     }));
     $('more').hidden = state.photos.length <= state.shown;
     $('photo-note').textContent = state.photos.length ? '' : '這個資料夾沒有圖片。';
+  }
+
+  // 選好一張圖；從手機選的有 preview，另外在按鈕下面顯示
+  function choosePhoto(photo) {
+    if (state.photo && state.photo.preview) URL.revokeObjectURL(state.photo.preview);
+    state.photo = photo;
+    showError('upload-error', '');
+    $('uploaded').hidden = !photo.preview;
+    if (photo.preview) $('uploaded-img').src = photo.preview;
+    $('upload-btn').textContent = photo.preview ? '換一張圖' : '從手機選一張圖';
+  }
+
+  // ---------- 從手機選圖：縮小後存進資料櫃 ----------
+
+  // 縮成 LINE 收得下的 JPEG；瀏覽器畫圖時會照手機拍的方向轉正
+  async function shrinkImage(file) {
+    const url = URL.createObjectURL(file);
+    const canvas = document.createElement('canvas');
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => (i.naturalWidth && i.naturalHeight ? resolve(i) : i.onerror());
+        i.onerror = () => reject({ text: '這張圖打不開，請改選 JPG 或 PNG，或用手機截圖再選截圖。' });
+        i.src = url;
+      });
+      for (const side of [2048, 1600, 1200, 900]) {
+        const scale = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; // JPEG 沒有透明，透明的地方補白色，不然會變黑
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        for (const quality of [0.9, 0.8, 0.7]) {
+          const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', quality));
+          if (blob && blob.size <= UPLOAD_MAX_BYTES) return blob;
+        }
+      }
+      throw { text: '這張圖太大，沒辦法縮小，請換一張。' };
+    } finally {
+      URL.revokeObjectURL(url);
+      canvas.width = canvas.height = 0; // iPhone 的畫布記憶體有上限，用完就放掉
+    }
+  }
+
+  async function uploadPhoto(file) {
+    const btn = $('upload-btn');
+    const label = btn.textContent;
+    state.uploading = true;
+    btn.disabled = true;
+    btn.textContent = '上傳中…';
+    showError('upload-error', '');
+    try {
+      const blob = await shrinkImage(file);
+      await loadFolders();
+      if (!state.uploadFolderId) throw { text: `找不到放圖片的「${UPLOAD_FOLDER}」資料夾，請重新打開這一頁，或從下面選圖片。` };
+      // 檔名一定要用「排公告」開頭：整合平台首頁和邀請卡會把這個資料夾裡「日期開頭」的圖當成活動海報
+      const name = `排公告 ${dateText(new Date())} ${file.name.replace(/\.[^.]*$/, '')}.jpg`;
+      const meta = { fileName: name, mimeType: 'image/jpeg', folderId: state.uploadFolderId };
+      let data;
+      try {
+        const res = await fetch(WORKER_URL + '/upload', {
+          method: 'POST',
+          headers: { 'X-File-Meta': encodeURIComponent(JSON.stringify(meta)) },
+          body: blob,
+        });
+        data = await res.json();
+      } catch (e) {
+        throw { text: '網路不通，圖片沒有傳上去，請再選一次。' };
+      }
+      if (!data.id) throw { text: '圖片沒有傳上去，請再選一次。' };
+      choosePhoto({ id: data.id, name, preview: URL.createObjectURL(blob) });
+      if (state.photos.length) drawPhotos(); // 下面選過的圖取消框線
+    } catch (e) {
+      btn.textContent = label;
+      showError('upload-error', e.text || '圖片沒有傳上去，請再選一次。');
+    } finally {
+      state.uploading = false;
+      btn.disabled = false;
+    }
   }
 
   // ---------- 檢查、確認、送出 ----------
@@ -369,6 +468,7 @@ dd img { width: 100%; border-radius: 10px; display: block; }
     if (!state.from) return '請選由誰發';
     if (!state.type) return '請選「文字」「圖片」或「卡片」';
     if (state.type === 'text' && !val('text')) return '請輸入公告內容';
+    if (state.type !== 'text' && state.uploading) return '圖片還在上傳，請等一下再按';
     if (state.type !== 'text' && !state.photo) return '請選一張圖片';
     if (state.type === 'flex') {
       if (!val('title')) return '請輸入標題';
@@ -453,6 +553,12 @@ dd img { width: 100%; border-radius: 10px; display: block; }
   document.querySelectorAll('.sender').forEach(b => { b.onclick = () => chooseSender(b.dataset.from); });
   $('search').oninput = drawPeople;
   $('folder').onchange = loadPhotos;
+  $('upload-btn').onclick = () => $('upload-file').click();
+  $('upload-file').onchange = e => {
+    const file = e.target.files[0];
+    e.target.value = ''; // 清掉，同一張可以再選一次
+    if (file) uploadPhoto(file);
+  };
   $('more').onclick = () => { state.shown += PHOTO_PAGE; drawPhotos(); };
   $('form').onsubmit = e => {
     e.preventDefault();
